@@ -62,7 +62,27 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
 
 Pruebas: `supabase/tests/pruebas_seguridad.sql` → **37 de 37** (se deshacen solas).
 
-## 5. Archivos
+## 5. Cumplimiento del mes (tablero del coordinador)
+
+Fórmula acordada el 11/12/2026 (`js/servicios/cumplimiento.js`):
+
+```
+cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de turnos del mes
+```
+
+- Un descuadre cuenta **a favor** solo si su turno tiene OT y **todas** sus OT están validadas.
+- Descuadre **sin OT**, con OT **pendiente** o **no validada**: cuenta **en contra**.
+  (El tablero avisa cuántos esperan respuesta y si, validándolos, el auxiliar llegaría a la meta.)
+- El **sobrante** también es descuadre (baja el porcentaje igual que el faltante).
+  En dinero sigue igual: el sobrante **no** se descuenta.
+- Cumple si llega al **80 %**. Sin turnos en el mes: "Sin registros", no cumple.
+- Filtros: todos, no cumplen, cumplen, sin registros. Tocar un auxiliar abre sus OT.
+- Los descuentos del rol de pagos los sigue registrando **el auxiliar**.
+
+> La pantalla de Inicio del auxiliar todavía muestra la fórmula anterior
+> (cuadrados ÷ total). Cambiarla está pendiente de tu decisión.
+
+## 6. Archivos
 
 | Archivo | Qué hace |
 |---|---|
@@ -73,21 +93,22 @@ Pruebas: `supabase/tests/pruebas_seguridad.sql` → **37 de 37** (se deshacen so
 | `js/datos/supabase/coordinador.js` | Datos del panel del coordinador. |
 | `js/datos/supabase/tiempo-real.js` | Avisos al instante (WebSocket, sin librerías). |
 | `js/pantallas/sesion.js` | Inicio de sesión, indicador de envíos, avisos, perfil. |
-| `js/pantallas/coordinador.js` | Panel del coordinador (`#coord`). |
+| `js/pantallas/coordinador.js` | Panel del coordinador (`#coord`) y tablero (`#coord/cumplimiento`). |
+| `js/servicios/cumplimiento.js` | Fórmula de cumplimiento del mes. |
 | `supabase/migrations/` | Esquema, permisos y correcciones (se aplican en orden). |
 | `supabase/admin/cuentas.sql` | Crear cuentas, asignar, cambiar contraseña, desactivar. |
 
-## 6. Seguridad de las claves
+## 7. Seguridad de las claves
 
 - En la app solo va la clave **pública** de Supabase (`js/config.js`). Está hecha para eso:
   lo que protege los datos son las reglas de la base de datos.
 - La clave **service_role** (de administrador) **nunca** va en la app ni en este repositorio.
 - El repositorio es **público**: no guardar aquí nombres, cédulas ni contraseñas reales.
 
-## 7. Antes de usarlo con personas reales (pendiente)
+## 8. Antes de usarlo con personas reales (pendiente)
 
-- [ ] Definir la **fórmula de cumplimiento** (preguntas 6, 7 y 8 de `docs/AUDITORIA.md`) →
-      tablero del 80 % para el coordinador.
+- [x] Fórmula de cumplimiento y tablero del 80 % (sección 5).
+- [ ] Decidir si el Inicio del auxiliar usa la misma fórmula del tablero.
 - [ ] Confirmar nombres de los **7 coordinadores** y de los auxiliares con dudas.
 - [ ] En Supabase: **desactivar el registro público** (Authentication → Sign In / Providers →
       "Allow new users to sign up") y **activar la protección de contraseñas filtradas**

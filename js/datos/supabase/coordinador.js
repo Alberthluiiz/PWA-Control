@@ -20,9 +20,15 @@ export async function cargarBandeja(miId) {
     leer("profiles", `select=id,full_name,username,role,active&role=eq.av&id=neq.${miId}&order=full_name`),
     leer("work_orders", "select=*&state=eq.activo&order=ot_date.desc,created_at.desc&limit=1000"),
     leer("stations", "select=code,name"),
-    leer("shifts", "select=id,shift_date,station_code,shift_type,result,difference_type,amount_cents,observation&state=eq.activo&order=shift_date.desc&limit=2000"),
+    leer("shifts", "select=id,auxiliary_id,shift_date,station_code,shift_type,result,difference_type,amount_cents,observation&state=eq.activo&order=shift_date.desc&limit=2000"),
   ]);
   return { perfiles, ots, estaciones, turnos };
+}
+
+// Turnos (activos) de todos mis auxiliares entre dos fechas:
+// desde incluida, hasta NO incluida. Ej: "2026-12-01" a "2027-01-01"
+export function turnosEntre(desde, hasta) {
+  return leer("shifts", `select=id,auxiliary_id,result&state=eq.activo&shift_date=gte.${desde}&shift_date=lt.${hasta}&limit=10000`);
 }
 
 // Historial de UNA OT (lo más viejo primero)

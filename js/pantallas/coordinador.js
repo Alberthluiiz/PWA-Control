@@ -6,15 +6,18 @@
      #coord        → bandeja: OT por revisar, filtro por auxiliar y estado
      #coord/<id>   → una OT: datos, turno ligado, historial y revisión
 
-   Lo que NO hace todavía (falta definir la fórmula de cumplimiento):
-   el tablero de cumplimiento del 80 % por auxiliar.
+     #coord/cumplimiento → cumplimiento del mes por auxiliar (meta 80 %)
    ========================================================= */
 import { registrarVista, ir, refrescar } from "./navegacion.js";
-import { cargarBandeja, leerOT, historialDeOT, revisarOT, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cumplimientoMes } from "../servicios/cumplimiento.js";
+import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
+import { META_EFICIENCIA } from "../config.js";
 import { ESTADOS_OT, TIPOS_OT } from "../servicios/ot.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
 import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
 import { formatearFecha, diasDesde } from "../utilidades/fechas.js";
+import { formatoPorcentaje } from "../servicios/turnos.js";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#form-revision");
@@ -273,16 +276,128 @@ form.addEventListener("submit", async (evento) => {
   }
 });
 
-/* =================== 3. LA VISTA =================== */
+/* =================== 3. CUMPLIMIENTO DEL MES =================== */
+let filtroCumplimiento = "todos";
+let turnosDelMes = null; // lo último traído para el tablero
+
+// "2026-12" → desde "2026-12-01" hasta "2027-01-01" (sin incluir)
+function rangoDelMes(anio, mes) {
+  const dos = (n) => String(n).padStart(2, "0");
+  const siguiente = mes === 11 ? [anio + 1, 0] : [anio, mes + 1];
+  return [`${anio}-${dos(mes + 1)}-01`, `${siguiente[0]}-${dos(siguiente[1] + 1)}-01`];
+}
+
+// traer = true: vuelve a pedir OT y turnos al servidor (al entrar o
+// cambiar de mes). Los filtros solo reordenan lo ya traído.
+async function pintarCumplimiento(traer = true) {
+  pintarSelectoresMes();
+  document.querySelectorAll("#cumpl-filtros .filtro").forEach((b) => b.classList.toggle("activo", b.dataset.filtro === filtroCumplimiento));
+  const lista = $("#cumpl-lista");
+  if (traer || !turnosDelMes) {
+    try {
+      const [nueva, turnosMes] = await Promise.all([
+        cargarBandeja(usuarioActivo().id),
+        turnosEntre(...rangoDelMes(mesVisible.anio, mesVisible.mes)),
+      ]);
+      bandeja = nueva;
+      turnosDelMes = turnosMes;
+      mostrarError($("#cumpl-error"), null);
+    } catch (error) {
+      mostrarError($("#cumpl-error"), error);
+      return;
+    }
+  }
+  const turnos = turnosDelMes;
+
+  const ots = bandeja.ots.map((ot) => ({ turnoId: ot.shift_id, estado: estadoApp(ot) }));
+  const filas = bandeja.perfiles.map((p) => {
+    const suyos = turnos.filter((t) => t.auxiliary_id === p.id).map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" }));
+    const ids = new Set(suyos.map((t) => t.id));
+    return { perfil: p, r: cumplimientoMes(suyos, ots.filter((ot) => ids.has(ot.turnoId))) };
+  });
+  const grupo = (f) => (f.r.sinRegistros ? "sin-registros" : f.r.cumple ? "cumple" : "no-cumple");
+  const conDatos = filas.filter((f) => !f.r.sinRegistros);
+  $("#cumpl-resumen").textContent = bandeja.perfiles.length
+    ? `${textoMes()}: ${conDatos.filter((f) => f.r.cumple).length} de ${conDatos.length} auxiliares con registros cumplen la meta del ${META_EFICIENCIA} %.` +
+      (filas.length > conDatos.length ? ` ${filas.length - conDatos.length} sin registros.` : "")
+    : "";
+
+  // Los que no cumplen primero (del más bajo al más alto); sin registros al final
+  const orden = { "no-cumple": 0, cumple: 1, "sin-registros": 2 };
+  const visibles = filas
+    .filter((f) => filtroCumplimiento === "todos" || grupo(f) === filtroCumplimiento)
+    .sort((a, b) => orden[grupo(a)] - orden[grupo(b)] || a.r.porcentaje - b.r.porcentaje);
+
+  lista.innerHTML = "";
+  if (!bandeja.perfiles.length) {
+    lista.appendChild(crear("li", "historial-vacio", "Todavía no tienes auxiliares asignados."));
+    return;
+  }
+  if (!visibles.length) {
+    lista.appendChild(crear("li", "historial-vacio", "Nadie en este grupo."));
+    return;
+  }
+  for (const { perfil, r } of visibles) {
+    const li = document.createElement("li");
+    const boton = crear("button", `cumpl-item cumpl-${grupo({ r })}`);
+    boton.type = "button";
+    boton.dataset.auxiliar = perfil.id;
+    const arriba = crear("div", "fila-separada");
+    const etiqueta = r.sinRegistros
+      ? crear("span", "etiqueta", "Sin registros")
+      : crear("span", `etiqueta ${r.cumple ? "etiqueta-verde" : "etiqueta-roja"}`, r.cumple ? "Cumple" : "No cumple");
+    arriba.append(crear("strong", "", perfil.full_name), etiqueta);
+    boton.appendChild(arriba);
+    if (!r.sinRegistros) {
+      const medio = crear("div", "fila-separada");
+      medio.append(
+        crear("small", "", `${r.total} turnos · ${r.cuadrados} cuadrados · ${r.cubiertos} con OT validada · ${r.enContra} en contra`),
+        crear("strong", `cumpl-porcentaje ${r.cumple ? "verde" : "rojo"}`, formatoPorcentaje(r.porcentaje)),
+      );
+      boton.appendChild(medio);
+      if (r.enEspera) {
+        const texto = !r.cumple && r.cumpliriaConPendientes
+          ? `${r.enEspera} descuadre(s) esperan tu respuesta: si sus OT se validan, llegaría a la meta.`
+          : `${r.enEspera} descuadre(s) esperan tu respuesta.`;
+        boton.appendChild(crear("p", "cumpl-espera", texto));
+      }
+    }
+    li.appendChild(boton);
+    lista.appendChild(li);
+  }
+}
+
+$("#cumpl-filtros").addEventListener("click", (evento) => {
+  const boton = evento.target.closest(".filtro");
+  if (!boton) return;
+  filtroCumplimiento = boton.dataset.filtro;
+  pintarCumplimiento(false);
+});
+
+// Tocar un auxiliar → su bandeja de OT (todas)
+$("#cumpl-lista").addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-auxiliar]");
+  if (!boton) return;
+  auxiliarElegido = boton.dataset.auxiliar;
+  filtro = "todas";
+  ir("#coord");
+});
+
+/* =================== 4. LA VISTA =================== */
 async function mostrar([id]) {
   const perfil = usuarioActivo();
   if (!perfil || perfil.rol === "av") {
     ir("#inicio");
     return;
   }
+  const esCumplimiento = id === "cumplimiento";
   $("#coord-bandeja").hidden = Boolean(id);
-  $("#coord-detalle").hidden = !id;
-  if (id) {
+  $("#coord-cumplimiento").hidden = !esCumplimiento;
+  $("#coord-detalle").hidden = !id || esCumplimiento;
+  if (esCumplimiento) {
+    document.querySelector("#titulo-vista").textContent = "Cumplimiento";
+    await pintarCumplimiento();
+  } else if (id) {
     await pintarDetalle(decodeURIComponent(id));
   } else {
     otAbierta = null;

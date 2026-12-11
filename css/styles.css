@@ -2086,3 +2086,50 @@ body.rol-coordinador {
 .coord-correccion[open] summary {
   margin-bottom: 0.6rem;
 }
+
+/* Tablero de cumplimiento (coordinador) */
+#coord-bandeja > .boton-enlace {
+  margin-bottom: 1rem;
+}
+.cumpl-resumen {
+  margin: 0.5rem 0 0.75rem;
+  font-weight: 600;
+}
+.lista-cumplimiento {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.cumpl-item {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--borde);
+  border-radius: 0.75rem;
+  background: var(--fondo-1);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cumpl-item small {
+  color: var(--texto-suave);
+}
+.cumpl-no-cumple {
+  border-left-color: var(--rojo);
+}
+.cumpl-cumple {
+  border-left-color: var(--verde);
+}
+.cumpl-porcentaje {
+  font-size: 1.35rem;
+}
+.cumpl-espera {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--amarillo);
+}

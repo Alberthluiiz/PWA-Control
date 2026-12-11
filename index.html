@@ -438,6 +438,7 @@
            (pantallas/coordinador.js) -->
       <section class="vista" data-vista="coord" hidden>
         <div id="coord-bandeja">
+          <a class="boton-secundario boton-ancho boton-enlace" href="#coord/cumplimiento">📊 Cumplimiento del mes (meta 80 %)</a>
           <div class="resumen-tres" id="coord-resumen"></div>
           <div class="tarjeta">
             <label class="campo">
@@ -453,6 +454,33 @@
             <p class="mensaje-error" id="coord-error" role="alert" hidden></p>
             <ul class="lista-ot" id="coord-lista"></ul>
             <button type="button" class="boton-secundario boton-ancho" id="coord-actualizar">Actualizar</button>
+          </div>
+        </div>
+
+        <div id="coord-cumplimiento" hidden>
+          <div class="tarjeta">
+            <a class="enlace-volver" href="#coord">‹ Volver a la bandeja</a>
+            <div class="historial-mes-fila">
+              <div class="eficiencia-mes selector-mes">
+                <button type="button" data-mes="-1" aria-label="Mes anterior">‹</button>
+                <span class="mes-texto" aria-live="polite"></span>
+                <button type="button" data-mes="1" aria-label="Mes siguiente">›</button>
+              </div>
+            </div>
+            <p class="cumpl-resumen" id="cumpl-resumen"></p>
+            <div class="filtros" id="cumpl-filtros">
+              <button type="button" class="filtro activo" data-filtro="todos">Todos</button>
+              <button type="button" class="filtro" data-filtro="no-cumple">No cumplen</button>
+              <button type="button" class="filtro" data-filtro="cumple">Cumplen</button>
+              <button type="button" class="filtro" data-filtro="sin-registros">Sin registros</button>
+            </div>
+            <p class="mensaje-error" id="cumpl-error" role="alert" hidden></p>
+            <ul class="lista-cumplimiento" id="cumpl-lista"></ul>
+            <p class="campo-ayuda">
+              Cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de turnos del mes.
+              Un descuadre con OT pendiente cuenta en contra hasta que la valides. Los sobrantes también
+              son descuadres. Toca un auxiliar para ver sus OT.
+            </p>
           </div>
         </div>
 
