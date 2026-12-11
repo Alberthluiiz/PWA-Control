@@ -2064,12 +2064,14 @@ button.aviso-item {
   color: var(--rojo);
 }
 
-/* Panel del coordinador: sin la barra inferior del auxiliar */
-.rol-coordinador .nav-inferior {
+/* Panel del coordinador: su propia barra (Revisión, Cumplimiento,
+   Auxiliares, Perfil) en lugar de la del auxiliar */
+.rol-coordinador .nav-inferior:not(.nav-coordinador),
+body:not(.rol-coordinador) .nav-coordinador {
   display: none;
 }
-body.rol-coordinador {
-  padding-bottom: 2rem;
+.nav-coordinador {
+  grid-template-columns: repeat(4, 1fr);
 }
 /* "Corregir datos de la OT": se abre al tocar */
 .coord-correccion {
@@ -2190,4 +2192,243 @@ body.rol-coordinador {
 .ot-en-turno[hidden],
 .campos-ot-turno[hidden] {
   display: none;
+}
+
+/* ---------- Ventanas con el estilo de la app: utilidades/dialogos.js ---------- */
+.ventana {
+  max-width: 22rem;
+  padding: 1.75rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.35);
+}
+.ventana[open] {
+  animation: ventana-entra 0.18s ease-out;
+}
+.ventana[open]::backdrop {
+  background: rgb(15 23 42 / 0.6);
+  backdrop-filter: blur(3px);
+  animation: ventana-fondo 0.18s ease-out;
+}
+@keyframes ventana-entra {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.97); }
+}
+@keyframes ventana-fondo {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ventana[open], .ventana[open]::backdrop { animation: none; }
+}
+.ventana-icono {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin: 0 auto 0.9rem;
+  border-radius: 50%;
+  color: var(--primario-texto);
+  background: color-mix(in srgb, var(--primario) 16%, transparent);
+}
+.ventana-icono svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.ventana-exito .ventana-icono {
+  color: var(--verde);
+  background: color-mix(in srgb, var(--verde) 16%, transparent);
+}
+.ventana-error .ventana-icono,
+.ventana-alerta .ventana-icono {
+  color: var(--rojo);
+  background: color-mix(in srgb, var(--rojo) 14%, transparent);
+}
+.ventana h2 {
+  margin-bottom: 0.5rem;
+}
+.ventana-texto {
+  margin: 0 0 1.4rem;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-line; /* respeta los saltos de línea del mensaje */
+  overflow-wrap: anywhere;
+}
+.ventana .campo {
+  margin: -0.4rem 0 1.25rem;
+}
+.ventana-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.ventana-botones-uno {
+  grid-template-columns: 1fr;
+}
+.ventana-botones .boton-secundario {
+  justify-content: center;
+  padding: 0.85rem 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+.ventana-botones .boton-principal {
+  padding: 0.85rem 0.5rem;
+  font-size: 0.95rem;
+}
+.boton-principal-peligro {
+  background: var(--rojo);
+}
+
+/* ---------- Buscador (bandeja, cumplimiento y auxiliares) ---------- */
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  padding: 0 0.9rem;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 50rem;
+  color: var(--texto-suave);
+}
+.buscador:focus-within {
+  border-color: var(--primario);
+  color: var(--primario-texto);
+}
+.buscador .icono {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.buscador input::placeholder {
+  color: var(--texto-suave);
+}
+
+/* ---------- Mis auxiliares ---------- */
+.boton-compacto {
+  width: auto;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.85rem;
+}
+.lista-auxiliares {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.aux-item {
+  padding: 0.8rem;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 0.9rem;
+}
+.aux-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.aux-avatar {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.85rem;
+}
+.aux-textos {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+  text-align: left;
+}
+.aux-textos strong {
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+.aux-textos small {
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+.aux-porcentaje {
+  flex: none;
+  min-width: 3.4rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 50rem;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  color: var(--texto-suave);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.aux-acciones {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+.aux-acciones .boton-secundario {
+  justify-content: center;
+  padding: 0.5rem 0.3rem;
+  font-size: 0.78rem;
+}
+.lista-reincorporar {
+  max-height: 50vh;
+  overflow-y: auto;
+  text-align: left;
+}
+.lista-reincorporar .boton-secundario {
+  flex: none;
+  font-size: 0.8rem;
+}
+.pestanas-agregar {
+  margin: 0.75rem 0 1.1rem;
+}
+#form-aux-nuevo {
+  text-align: left;
+}
+
+/* Usuario y contraseña recién creados */
+.credenciales {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+}
+.credenciales div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+}
+.credenciales dt {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+.credenciales dd {
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.credenciales-aviso {
+  margin: 0 0 1.1rem;
+  color: var(--amarillo);
+  font-size: 0.8rem;
 }

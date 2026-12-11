@@ -12,8 +12,8 @@ para que el **coordinador** pueda revisar y responder las OT desde su propia cue
 | Quién | Qué hace |
 |---|---|
 | **Auxiliar de venta (AV)** | Registra turnos, OT y descuentos (también **sin internet**). Ve la respuesta del coordinador y recibe avisos. |
-| **Coordinador (CV)** | Ve solo a **sus** auxiliares. Valida, no valida (con motivo), comenta o corrige OT. Recibe un aviso al instante cuando uno de sus auxiliares registra un descuadre o una OT. |
-| **Administrador** | Crea las cuentas y asigna auxiliares a coordinadores (`supabase/admin/cuentas.sql`). |
+| **Coordinador (CV)** | Ve solo a **sus** auxiliares. Valida, no valida (con motivo), comenta o corrige OT. Recibe un aviso al instante cuando uno de sus auxiliares registra un descuadre o una OT. Tiene su barra abajo (Revisión, Cumplimiento, Auxiliares, Perfil) con buscadores, y **gestiona a sus auxiliares**: crea cuentas, genera contraseñas nuevas, quita (desactiva) y reincorpora. |
+| **Administrador** | Crea las cuentas de los coordinadores (`supabase/admin/cuentas.sql`). |
 
 ## 2. Cómo activarlo (solo para probar)
 
@@ -85,7 +85,21 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
 - Una cuenta **desactivada** pierde el acceso a los datos al momento.
 - Faltante se descuenta; **sobrante NO se descuenta** (igual que la versión 1.5.1).
 
-Pruebas: `supabase/tests/pruebas_seguridad.sql` → **43 de 43** (se deshacen solas).
+- **Gestión de auxiliares** (migración `20261211000006` + Edge Function
+  `supabase/functions/gestion-auxiliares`): crear cuentas y cambiar contraseñas necesita la
+  clave de administrador, que vive **solo en el servidor de Supabase** (nunca en la app ni
+  en el repositorio). La función sabe quién pide por su sesión y solo deja actuar a un
+  coordinador activo sobre **sus** auxiliares. La contraseña la genera el servidor, se
+  muestra **una vez** y no se guarda. Quitar = cerrar la asignación + desactivar y bloquear
+  la cuenta (sus datos se conservan). Todo queda en la auditoría (`entity = 'account'`).
+- Todas las ventanas (avisos, confirmaciones, preguntas) usan el estilo de la app
+  (`js/utilidades/dialogos.js`): ya no se usan `alert`, `confirm` ni `prompt`.
+
+Pruebas: `supabase/tests/pruebas_seguridad.sql` → **45 de 45** (se deshacen solas).
+
+**Publicar la Edge Function** (si se cambia su código): se sube desde el panel de Supabase
+o con `supabase functions deploy gestion-auxiliares --no-verify-jwt` (la función revisa la
+sesión por su cuenta). Hoy ya está publicada en el proyecto.
 
 ## 5. Cumplimiento del mes (tablero del coordinador)
 

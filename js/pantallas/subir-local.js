@@ -16,6 +16,7 @@ import * as enLinea from "../datos/adaptador-supabase.js";
 import { CLAVES, leerJSON } from "../datos/almacen-local.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
 import { mismoId } from "../utilidades/ids.js";
+import { confirmar } from "../utilidades/dialogos.js";
 
 const $ = (selector) => document.querySelector(selector);
 const dialogo = $("#dialogo-subir");
@@ -90,7 +91,7 @@ selector.addEventListener("change", () => {
 botonSubir.addEventListener("click", async () => {
   const p = datosLocales().find((x) => String(x.id) === selector.value);
   if (!p) return;
-  if (!confirm(`¿Subir los registros de "${p.nombre}" a tu cuenta (${usuarioActivo().nombre})?\nSolo hazlo si ese perfil es tuyo.`)) return;
+  if (!(await confirmar(`Los registros de "${p.nombre}" se subirán a tu cuenta (${usuarioActivo().nombre}).\nSolo hazlo si ese perfil es tuyo.`, { titulo: "¿Subir tus registros?", aceptar: "Subir" }))) return;
   botonSubir.disabled = true;
   botonSubir.textContent = "Subiendo…";
   try {

@@ -20,6 +20,7 @@ import { fechaDeHoy, formatearFecha, mesesCompletos } from "../utilidades/fechas
 import { mismoId } from "../utilidades/ids.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { resumenConOT } from "../servicios/cumplimiento.js";
+import { avisar } from "../utilidades/dialogos.js";
 
 /* ---------- 1. Ayudas para escribir XML ---------- */
 // Escapar texto: "<", "&" y comillas romperían el XML
@@ -138,7 +139,7 @@ async function exportarExcel(boton) {
     (a, b) => a.fecha.localeCompare(b.fecha) || String(a.creado).localeCompare(String(b.creado)),
   );
   if (turnos.length === 0) {
-    alert(`No hay turnos registrados en ${nombreMes}.`);
+    await avisar(`No hay turnos registrados en ${nombreMes}.`, { titulo: "Nada que exportar" });
     return;
   }
 

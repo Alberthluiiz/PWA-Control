@@ -15,6 +15,7 @@ import { EN_LINEA } from "../datos/modo.js";
 import { borrarFoto } from "../datos/fotos.js";
 import { nuevoId, mismoId } from "../utilidades/ids.js";
 import { fechaDeHoy } from "../utilidades/fechas.js";
+import { avisar } from "../utilidades/dialogos.js";
 
 function cargar() {
   const leidos = leerJSON(CLAVES.usuarios, null);
@@ -28,7 +29,7 @@ const usuarios = cargar();
 // por ejemplo con una foto de perfil muy grande)
 function guardar() {
   if (guardarJSON(CLAVES.usuarios, usuarios)) return true;
-  alert("No hay espacio para guardar. Prueba con una foto más pequeña.");
+  avisar("Prueba con una foto más pequeña.", { titulo: "No hay espacio para guardar", tipo: "error" });
   return false;
 }
 

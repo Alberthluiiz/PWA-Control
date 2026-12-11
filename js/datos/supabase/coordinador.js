@@ -10,7 +10,7 @@
    Revisar necesita internet: la respuesta tiene que quedar en el
    servidor al momento para que el auxiliar la vea.
    ========================================================= */
-import { leer, rpc } from "./cliente.js";
+import { leer, rpc, funcionServidor } from "./cliente.js";
 
 export const ESTADO_OT = { pendiente: "pendiente", validada: "valida", no_validada: "no-valida" };
 
@@ -29,12 +29,16 @@ export const turnoDeOT = (ot) => (ot?.shifts?.state === "activo" ? ot.shifts : n
 //   ots: todas las pendientes + las LIMITE_REVISADAS revisadas más recientes
 //   revisadasLimitadas: true si hay más revisadas que no se trajeron
 export async function cargarBandeja(miId) {
-  const [perfiles, pendientes, revisadas, estaciones] = await Promise.all([
+  const [todos, asignados, pendientes, revisadas, estaciones] = await Promise.all([
     leer("profiles", `select=id,full_name,username,role,active&role=eq.av&id=neq.${miId}&order=full_name`),
+    // Mis auxiliares HOY (uno quitado hoy deja de estar en la lista al momento)
+    leer("coordinator_auxiliaries", `select=auxiliary_id,valid_from&coordinator_id=eq.${miId}&valid_to=is.null`),
     leer("work_orders", `${OT_CON_TURNO}&state=eq.activo&status=eq.pendiente&order=ot_date.desc,created_at.desc&limit=1000`),
     leer("work_orders", `${OT_CON_TURNO}&state=eq.activo&status=neq.pendiente&order=reviewed_at.desc.nullslast,ot_date.desc&limit=${LIMITE_REVISADAS + 1}`),
     leer("stations", "select=code,name"),
   ]);
+  const desde = new Map(asignados.map((a) => [a.auxiliary_id, a.valid_from]));
+  const perfiles = todos.filter((p) => desde.has(p.id)).map((p) => ({ ...p, desde: desde.get(p.id) }));
   const revisadasLimitadas = revisadas.length > LIMITE_REVISADAS;
   const ots = [...pendientes, ...revisadas.slice(0, LIMITE_REVISADAS)].sort(
     (a, b) => b.ot_date.localeCompare(a.ot_date) || String(b.created_at).localeCompare(String(a.created_at)),
@@ -84,4 +88,16 @@ export function revisarOT(ot, estado, comentario, correcciones = {}) {
     p_expected_version: ot.version,
     p_corrections: correcciones,
   });
+}
+
+// Gestión de auxiliares (Edge Function "gestion-auxiliares"): crear cuenta,
+// contraseña nueva, quitar (queda desactivado), reincorporar y ver los
+// que no tienen coordinador. El servidor revisa que sea MI auxiliar.
+//   gestionarAuxiliares("crear", { nombre, usuario }) → { usuario, nombre, contrasena }
+//   gestionarAuxiliares("contrasena", { auxiliarId })  → { usuario, contrasena }
+//   gestionarAuxiliares("quitar", { auxiliarId, motivo })
+//   gestionarAuxiliares("reincorporar", { auxiliarId })
+//   gestionarAuxiliares("disponibles")                 → { auxiliares }
+export function gestionarAuxiliares(accion, datos = {}) {
+  return funcionServidor("gestion-auxiliares", { accion, ...datos });
 }

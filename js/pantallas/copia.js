@@ -23,6 +23,7 @@ import { fechaDeHoy } from "../utilidades/fechas.js";
 import { nuevoId, mismoId, esId } from "../utilidades/ids.js";
 import { MAXIMO_COPIA_MB, esFotoTexto, FECHA_VALIDA, esTexto, esCentavos } from "../utilidades/seguridad.js";
 import { mostrarUsuario, cerrarPerfil } from "./usuarios.js";
+import { avisar, confirmar } from "../utilidades/dialogos.js";
 
 const FORMATO_COPIA = "control-de-cuadres-copia"; // para reconocer el archivo
 const VERSION_COPIA = 2;
@@ -207,7 +208,7 @@ inputCopia.addEventListener("change", async () => {
 
   // a) Seguridad: no abrir archivos gigantes (trabarían el celular)
   if (archivo.size > MAXIMO_COPIA_MB * 1024 * 1024) {
-    alert(`Ese archivo pesa más de ${MAXIMO_COPIA_MB} MB: no parece una copia de Control de Cuadres.`);
+    await avisar(`Ese archivo pesa más de ${MAXIMO_COPIA_MB} MB: no parece una copia de Control de Cuadres.`, { titulo: "Archivo muy grande", tipo: "error" });
     return;
   }
 
@@ -219,7 +220,7 @@ inputCopia.addEventListener("change", async () => {
     copia = null;
   }
   if (!copia || copia.formato !== FORMATO_COPIA || !Array.isArray(copia.turnos) || !Array.isArray(copia.usuarios)) {
-    alert("Ese archivo no es una copia de seguridad de Control de Cuadres.");
+    await avisar("Ese archivo no es una copia de seguridad de Control de Cuadres.", { titulo: "Archivo no válido", tipo: "error" });
     return;
   }
 
@@ -234,10 +235,11 @@ inputCopia.addEventListener("change", async () => {
   const fotos = copia.fotos && typeof copia.fotos === "object" ? copia.fotos : {};
 
   if (turnosCopia.length === 0 && otCopia.length === 0) {
-    alert(
+    await avisar(
       "Esta copia no tiene turnos (está vacía).\n" +
         "Seguramente se guardó desde una app sin datos. Abre la app donde " +
         'tienes tus turnos, toca "Guardar copia" ahí y restaura ese archivo.',
+      { titulo: "Copia vacía", tipo: "alerta" },
     );
     return;
   }
@@ -255,7 +257,7 @@ inputCopia.addEventListener("change", async () => {
   const unica = personas.length === 1 ? personas[0] : null;
   if (
     unica && activo && nombreSimple(activo.nombre) !== nombreSimple(unica.nombre) &&
-    confirm(`La copia es de "${unica.nombre}".\n¿Es la misma persona que "${activo.nombre}"? Si tocas Aceptar, sus turnos se ponen en tu perfil.`)
+    (await confirmar(`La copia es de "${unica.nombre}".\nSi es la misma persona que "${activo.nombre}", sus turnos se ponen en tu perfil.`, { titulo: "¿Es la misma persona?", aceptar: "Sí, soy yo", cancelar: "No" }))
   ) {
     cambioDeId.set(String(unica.id), activo.id);
   }
@@ -292,7 +294,7 @@ inputCopia.addEventListener("change", async () => {
   const correcto = (t) => cambioDeId.get(String(duenoEnCopia.get(String(t.id))));
   const turnosAMover = turnosAqui.filter((t) => duenoEnCopia.has(String(t.id)) && correcto(t) !== undefined && !mismoId(t.usuarioId, correcto(t)));
   let movidos = 0;
-  if (turnosAMover.length && confirm(`${turnosAMover.length} turno(s) de esta copia están guardados con otro perfil.\n¿Pasarlos al perfil correcto para que se vean? No se borra nada.`)) {
+  if (turnosAMover.length && (await confirmar(`${turnosAMover.length} turno(s) de esta copia están guardados con otro perfil. Se pasan al perfil correcto para que se vean. No se borra nada.`, { titulo: "¿Pasarlos a tu perfil?", aceptar: "Pasarlos" }))) {
     for (const t of turnosAMover) await datos.actualizar("turnos", t.id, { usuarioId: correcto(t) });
     movidos = turnosAMover.length;
   }
@@ -302,20 +304,21 @@ inputCopia.addEventListener("change", async () => {
     if (movidos) {
       cerrarPerfil();
       await mostrarUsuario();
-      alert(`Listo: ${movidos} turno(s) ya se ven en tu perfil.`);
+      await avisar(`${movidos} turno(s) ya se ven en tu perfil.`, { titulo: "Listo", tipo: "exito" });
     } else {
-      alert(`Los ${turnosCopia.length} turno(s) de esta copia ya están en este celular. No hay nada que agregar.`);
+      await avisar(`Los ${turnosCopia.length} turno(s) de esta copia ya están en este celular. No hay nada que agregar.`, { titulo: "Nada nuevo" });
     }
     return;
   }
 
   // g) Preguntar antes de agregar
   const partes = [`${turnosNuevos.length} turno(s)`, `${otNuevas.length} OT`, `${descuentosNuevos.length} descuento(s)`, `${personasNuevas.length} persona(s)`];
-  if (!confirm(
+  if (!(await confirmar(
     `Se agregarán ${partes.join(", ")}.\n` +
       (descartados ? `${descartados} dato(s) del archivo están dañados y no se agregarán.\n` : "") +
-      "No se borra ni se cambia nada de lo que ya tienes. ¿Continuar?",
-  )) return;
+      "No se borra ni se cambia nada de lo que ya tienes.",
+    { titulo: "¿Restaurar la copia?", aceptar: "Restaurar" },
+  ))) return;
 
   // h) Guardar
   try {
@@ -324,7 +327,7 @@ inputCopia.addEventListener("change", async () => {
     await datos.agregarVarios("ot", otNuevas);
     await datos.agregarVarios("descuentos", descuentosNuevos);
   } catch (error) {
-    alert(`No se pudo guardar la copia: ${error.message}`);
+    await avisar(error.message, { titulo: "No se pudo guardar la copia", tipo: "error" });
     return;
   }
 
@@ -346,9 +349,10 @@ inputCopia.addEventListener("change", async () => {
   const revisar = turnosNuevos.filter((t) => t.montoRevisar).length;
   cerrarPerfil();
   await mostrarUsuario();
-  alert(
-    `Listo: se agregaron ${partes.join(", ")}.` +
+  await avisar(
+    `Se agregaron ${partes.join(", ")}.` +
       (fotosFallidas ? `\n${fotosFallidas} foto(s) no se pudieron recuperar.` : "") +
       (revisar ? `\n${revisar} descuadre(s) tenían el monto en la observación: revísalos en Turnos (etiqueta "Revisar monto").` : ""),
+    { titulo: "Copia restaurada", tipo: "exito" },
   );
 });

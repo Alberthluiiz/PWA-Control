@@ -10,6 +10,7 @@
 -- Con la migración 20261211000003 (coordinador desactivado): 37 de 37.
 -- Con la migración 20261211000004 (descuadre siempre con monto): 38 de 38.
 -- Con la migración 20261211000005 (avisos al coordinador): 43 de 43.
+-- Con la migración 20261211000006 (gestión de auxiliares): 45 de 45.
 -- =========================================================
 do $prueba$
 declare
@@ -106,7 +107,12 @@ declare
     array['42 AV no puede consultar quiénes son los coordinadores (función interna)','av1','falla',
       $$select * from public.current_coordinators(':av1')$$],
     array['43 AV no puede fabricar un aviso para su coordinador','av1','falla',
-      $$insert into public.notifications(recipient_id,kind,message) values (':cv_a','nueva_ot','falso')$$]
+      $$insert into public.notifications(recipient_id,kind,message) values (':cv_a','nueva_ot','falso')$$],
+    -- Migración 006: gestión de auxiliares (solo la Edge Function puede)
+    array['44 Un coordinador NO puede quitar auxiliares llamando la función directo','cv_b','falla',
+      $$select public.staff_remove_auxiliary(':cv_b',':av2','saltarse la app')$$],
+    array['45 Un auxiliar NO puede reincorporarse ni crear cuentas por su cuenta','av1','falla',
+      $$select public.staff_register_auxiliary(':av1',gen_random_uuid(),'intruso','Intruso')$$]
   ];
 begin
   insert into auth.users (id, instance_id, aud, role, email)

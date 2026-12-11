@@ -11,6 +11,7 @@ import { esImagenValida } from "../utilidades/seguridad.js";
 import { achicarFoto } from "../utilidades/imagenes.js";
 import { formatearFecha } from "../utilidades/fechas.js";
 import { refrescar } from "./navegacion.js";
+import { avisar, confirmar, pedirTexto } from "../utilidades/dialogos.js";
 
 // 1. Buscar en el HTML todo lo de los usuarios
 const $ = (selector) => document.querySelector(selector);
@@ -117,7 +118,7 @@ async function usarFotoPerfil(evento) {
   try {
     fotoElegida = await achicarFoto(archivo);
   } catch {
-    alert("No se pudo abrir esa imagen. Prueba con otra.");
+    avisar("Prueba con otra.", { titulo: "No se pudo abrir esa imagen", tipo: "error" });
   }
   actualizarPrevia();
 }
@@ -192,20 +193,20 @@ $("#eliminar-perfil").addEventListener("click", async () => {
   let destino = null;
 
   if (cuantos && otros.length === 1) {
-    if (!confirm(`¿Eliminar el perfil "${perfil.nombre}"?\nSus ${cuantos} turno(s), OT y descuentos pasarán a "${otros[0].nombre}".`)) return;
+    if (!(await confirmar(`Sus ${cuantos} turno(s), OT y descuentos pasarán a "${otros[0].nombre}".`, { titulo: `¿Eliminar el perfil "${perfil.nombre}"?`, aceptar: "Eliminar", peligro: true }))) return;
     destino = otros[0];
   } else if (cuantos && otros.length > 1) {
     const lista = otros.map((u, i) => `${i + 1}. ${u.nombre}`).join("\n");
-    const respuesta = prompt(`¿Eliminar el perfil "${perfil.nombre}"?\nEscribe el número del perfil que recibirá sus ${cuantos} turno(s):\n${lista}`);
+    const respuesta = await pedirTexto(`Escribe el número del perfil que recibirá sus ${cuantos} turno(s):\n${lista}`, { titulo: `¿Eliminar el perfil "${perfil.nombre}"?`, etiqueta: "Número del perfil", aceptar: "Eliminar", inputmode: "numeric" });
     if (respuesta === null) return;
     destino = otros[Number(respuesta) - 1];
-    if (!destino) return alert("Ese número no está en la lista. No se eliminó nada.");
+    if (!destino) return avisar("Ese número no está en la lista. No se eliminó nada.", { titulo: "Número no válido", tipo: "alerta" });
   } else if (cuantos) {
     if (
-      !confirm(`"${perfil.nombre}" es el único perfil y tiene ${cuantos} turno(s).\nSi lo eliminas, esos turnos SE BORRAN. Te conviene tocar "Guardar copia" antes. ¿Eliminar de todas formas?`) ||
-      !confirm("Último aviso: se borran el perfil, sus turnos, OT y descuentos. ¿Seguro?")
+      !(await confirmar(`"${perfil.nombre}" es el único perfil y tiene ${cuantos} turno(s).\nSi lo eliminas, esos turnos SE BORRAN. Te conviene tocar "Guardar copia" antes.`, { titulo: "¿Eliminar de todas formas?", aceptar: "Eliminar", peligro: true })) ||
+      !(await confirmar("Se borran el perfil, sus turnos, OT y descuentos.", { titulo: "Último aviso", aceptar: "Sí, borrar todo", peligro: true }))
     ) return;
-  } else if (!confirm(`¿Eliminar el perfil "${perfil.nombre}"? No tiene turnos.`)) {
+  } else if (!(await confirmar("No tiene turnos.", { titulo: `¿Eliminar el perfil "${perfil.nombre}"?`, aceptar: "Eliminar", peligro: true }))) {
     return;
   }
 

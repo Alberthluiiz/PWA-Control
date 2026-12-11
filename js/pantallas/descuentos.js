@@ -9,6 +9,7 @@ import { calcularMes, registrarDescuento, eliminarDescuento } from "../servicios
 import { ESTADOS_OT } from "../servicios/ot.js";
 import { aCentavos, formatoDinero } from "../utilidades/dinero.js";
 import { fechaDeHoy, fechaCorta, formatearFecha, mesesCompletos } from "../utilidades/fechas.js";
+import { confirmar } from "../utilidades/dialogos.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -154,7 +155,7 @@ function pintarAplicados(r) {
 $("#desc-aplicados").addEventListener("click", async (evento) => {
   const boton = evento.target.closest("[data-eliminar]");
   if (!boton) return;
-  if (!confirm("¿Eliminar este descuento registrado?")) return;
+  if (!(await confirmar("Se quitará de la lista de descuentos aplicados.", { titulo: "¿Eliminar este descuento?", aceptar: "Eliminar", peligro: true }))) return;
   await eliminarDescuento(boton.dataset.eliminar);
   refrescar();
 });

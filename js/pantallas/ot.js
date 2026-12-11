@@ -20,6 +20,7 @@ import { esDelMes, fechaDeHoy, fechaCorta, formatearFecha, diasDesde } from "../
 import { mismoId } from "../utilidades/ids.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { etiquetaSync, textoSync } from "./etiqueta-sync.js";
+import { confirmar } from "../utilidades/dialogos.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -352,7 +353,7 @@ $("#detalle-eliminar").addEventListener("click", async () => {
   const aviso = EN_LINEA
     ? `¿Eliminar la ${otDetalle.numero}? Queda anulada en el historial.`
     : `¿Eliminar la ${otDetalle.numero}? Se borra también su historial.`;
-  if (!otDetalle || !confirm(aviso)) return;
+  if (!otDetalle || !(await confirmar(aviso, { titulo: "Eliminar OT", aceptar: "Eliminar", peligro: true }))) return;
   await eliminarOT(otDetalle.id);
   ir("#ot");
 });

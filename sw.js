@@ -10,7 +10,7 @@
 
 // 1. Nombre de la caché. Cambia el número (v1 → v2 → v3...) cada vez
 //    que quieras forzar que todos los celulares borren la copia vieja.
-const VERSION = "v30";
+const VERSION = "v31";
 const CACHE = `cuadres-${VERSION}`;
 
 // 2. Archivos de la app que se guardan apenas se instala.
@@ -38,6 +38,7 @@ const ARCHIVOS = [
   "./js/main.js",
   "./js/pantallas/coordinador.js",
   "./js/pantallas/subir-local.js",
+  "./js/pantallas/auxiliares.js",
   "./js/pantallas/excel-coordinador.js",
   "./js/pantallas/copia.js",
   "./js/pantallas/descuentos.js",
@@ -61,6 +62,7 @@ const ARCHIVOS = [
   "./js/tema-inicial.js",
   "./js/utilidades/avatar.js",
   "./js/utilidades/descargar.js",
+  "./js/utilidades/dialogos.js",
   "./js/utilidades/dinero.js",
   "./js/utilidades/fechas.js",
   "./js/utilidades/ids.js",

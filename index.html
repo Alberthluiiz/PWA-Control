@@ -471,9 +471,12 @@
            (pantallas/coordinador.js) -->
       <section class="vista" data-vista="coord" hidden>
         <div id="coord-bandeja">
-          <a class="boton-secundario boton-ancho boton-enlace" href="#coord/cumplimiento">📊 Cumplimiento del mes (meta 80 %)</a>
           <div class="resumen-tres" id="coord-resumen"></div>
           <div class="tarjeta">
+            <label class="buscador">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input type="search" id="coord-buscar" placeholder="Buscar por auxiliar, N.º de OT o motivo" aria-label="Buscar OT" autocomplete="off" enterkeyhint="search" />
+            </label>
             <label class="campo">
               <span>Auxiliar</span>
               <select id="coord-auxiliar"><option value="">Todos mis auxiliares</option></select>
@@ -492,7 +495,6 @@
 
         <div id="coord-cumplimiento" hidden>
           <div class="tarjeta">
-            <a class="enlace-volver" href="#coord">‹ Volver a la bandeja</a>
             <div class="historial-mes-fila">
               <div class="eficiencia-mes selector-mes">
                 <button type="button" data-mes="-1" aria-label="Mes anterior">‹</button>
@@ -501,6 +503,10 @@
               </div>
             </div>
             <p class="cumpl-resumen" id="cumpl-resumen"></p>
+            <label class="buscador">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input type="search" id="cumpl-buscar" placeholder="Buscar auxiliar" aria-label="Buscar auxiliar en cumplimiento" autocomplete="off" enterkeyhint="search" />
+            </label>
             <div class="filtros" id="cumpl-filtros">
               <button type="button" class="filtro activo" data-filtro="todos">Todos</button>
               <button type="button" class="filtro" data-filtro="no-cumple">No cumplen</button>
@@ -514,6 +520,29 @@
               Cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de turnos del mes.
               Un descuadre con OT pendiente cuenta en contra hasta que la valides. Los sobrantes también
               son descuadres. Toca un auxiliar para ver sus OT.
+            </p>
+          </div>
+        </div>
+
+        <!-- Mis auxiliares: lista, búsqueda, agregar, contraseña nueva y quitar
+             (pantallas/auxiliares.js + Edge Function gestion-auxiliares) -->
+        <div id="coord-auxiliares" hidden>
+          <div class="tarjeta">
+            <div class="historial-encabezado">
+              <h2 class="titulo-tarjeta" id="aux-titulo">Mis auxiliares</h2>
+              <button type="button" class="boton-principal boton-compacto" id="aux-agregar">+ Agregar</button>
+            </div>
+            <p class="cumpl-resumen" id="aux-resumen"></p>
+            <label class="buscador">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input type="search" id="aux-buscar" placeholder="Buscar por nombre o usuario" aria-label="Buscar auxiliar" autocomplete="off" enterkeyhint="search" />
+            </label>
+            <p class="mensaje-error" id="aux-error" role="alert" hidden></p>
+            <ul class="lista-auxiliares" id="aux-lista"></ul>
+            <p class="campo-ayuda">
+              El porcentaje es el cumplimiento del mes actual. Si un auxiliar olvida su contraseña,
+              tócalo y elige "Contraseña nueva". Quitar a un auxiliar desactiva su cuenta: sus
+              turnos y OT se conservan y lo puedes reincorporar después.
             </p>
           </div>
         </div>
@@ -661,6 +690,78 @@
         Perfil
       </button>
     </nav>
+
+    <!-- Barra de abajo del COORDINADOR (solo con body.rol-coordinador) -->
+    <nav class="nav-inferior nav-coordinador" aria-label="Panel del coordinador">
+      <a href="#coord" data-coord="bandeja">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 12l2 2 4-4" /></svg>
+        Revisión
+        <span class="nav-contador" id="nav-coord-contador" hidden></span>
+      </a>
+      <a href="#coord/cumplimiento" data-coord="cumplimiento">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+        Cumplimiento
+      </a>
+      <a href="#coord/auxiliares" data-coord="auxiliares">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.9.7 3 2.4 3 5.2" /></svg>
+        Auxiliares
+      </a>
+      <button type="button" id="nav-perfil-cv">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+        Perfil
+      </button>
+    </nav>
+
+    <!-- ================= AGREGAR AUXILIAR (coordinador) ================= -->
+    <dialog id="dialogo-agregar-aux" class="dialogo ventana" aria-labelledby="agregar-aux-titulo">
+      <h2 id="agregar-aux-titulo">Agregar auxiliar</h2>
+      <div class="segmentado pestanas-agregar" role="tablist">
+        <label class="opcion"><input type="radio" name="modoAgregar" value="nuevo" checked /><span>Cuenta nueva</span></label>
+        <label class="opcion"><input type="radio" name="modoAgregar" value="reincorporar" /><span>Reincorporar</span></label>
+      </div>
+      <form id="form-aux-nuevo" class="formulario" novalidate>
+        <label class="campo">
+          <span>Nombre completo</span>
+          <input type="text" name="nombre" maxlength="120" autocomplete="off" placeholder="Nombres y apellidos" />
+        </label>
+        <label class="campo">
+          <span>Usuario para entrar</span>
+          <input type="text" name="usuario" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej: jperez" />
+          <small class="campo-ayuda">Solo letras minúsculas, números, punto o guion. La contraseña la genera la app.</small>
+        </label>
+        <p class="mensaje-error" id="aux-nuevo-error" role="alert" hidden></p>
+        <div class="ventana-botones">
+          <button type="button" class="boton-secundario" data-cerrar>Cancelar</button>
+          <button type="submit" class="boton-principal" id="aux-crear">Crear cuenta</button>
+        </div>
+      </form>
+      <div id="aux-reincorporar" hidden>
+        <p class="ventana-texto">Auxiliares que hoy no tienen coordinador. Al reincorporarlo vuelve a poder entrar con su contraseña de antes.</p>
+        <p class="mensaje-error" id="aux-reinc-error" role="alert" hidden></p>
+        <ul class="lista-auxiliares lista-reincorporar" id="aux-disponibles"></ul>
+        <div class="ventana-botones ventana-botones-uno">
+          <button type="button" class="boton-secundario" data-cerrar>Cerrar</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ================= USUARIO Y CONTRASEÑA (se muestra UNA vez) ================= -->
+    <dialog id="dialogo-credenciales" class="dialogo ventana ventana-exito" aria-labelledby="credenciales-titulo">
+      <div class="ventana-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+      </div>
+      <h2 id="credenciales-titulo">Cuenta lista</h2>
+      <p class="ventana-texto" id="credenciales-texto"></p>
+      <dl class="credenciales">
+        <div><dt>Usuario</dt><dd id="credenciales-usuario"></dd></div>
+        <div><dt>Contraseña</dt><dd id="credenciales-contrasena"></dd></div>
+      </dl>
+      <p class="credenciales-aviso">Anótala o cópiala ahora: por seguridad no se vuelve a mostrar.</p>
+      <div class="ventana-botones">
+        <button type="button" class="boton-secundario" id="credenciales-copiar">Copiar</button>
+        <button type="button" class="boton-principal" id="credenciales-listo">Listo</button>
+      </div>
+    </dialog>
 
     <!-- ================= CARÁTULA DE INICIO ================= -->
     <dialog id="dialogo-entrar" class="caratula" aria-labelledby="caratula-titulo">

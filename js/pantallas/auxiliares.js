@@ -1,0 +1,330 @@
+/* =========================================================
+   MIS AUXILIARES (panel del coordinador) · #coord/auxiliares
+   =========================================================
+   - Lista de los auxiliares a su cargo HOY, con el cumplimiento del mes
+     actual y un buscador.
+   - Agregar: crear la cuenta de un auxiliar nuevo (la app genera la
+     contraseña) o reincorporar a uno que no tiene coordinador.
+   - Contraseña nueva (si la olvidó) y Quitar (queda desactivado).
+   Todo lo de cuentas lo hace la Edge Function "gestion-auxiliares": la
+   clave de administrador nunca está en la app. El servidor revisa que el
+   auxiliar sea de este coordinador.
+   ========================================================= */
+import { cargarBandeja, turnosEntre, gestionarAuxiliares, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cumplimientoMes } from "../servicios/cumplimiento.js";
+import { formatoPorcentaje } from "../servicios/turnos.js";
+import { usuarioActivo } from "../servicios/usuarios.js";
+import { formatearFecha } from "../utilidades/fechas.js";
+import { confirmar, pedirTexto, avisar } from "../utilidades/dialogos.js";
+import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
+
+const $ = (selector) => document.querySelector(selector);
+
+function crear(etiqueta, clase, texto) {
+  const elemento = document.createElement(etiqueta);
+  if (clase) elemento.className = clase;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+
+// Para buscar sin importar tildes ni mayúsculas: "Pérez" = "perez"
+export const textoBuscable = (texto) =>
+  String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+let auxiliares = []; // [{ perfil, r }] del mes actual
+let cargado = false;
+
+function rangoMesActual() {
+  const hoy = new Date();
+  const dos = (n) => String(n).padStart(2, "0");
+  const [a, m] = [hoy.getFullYear(), hoy.getMonth()];
+  const [a2, m2] = m === 11 ? [a + 1, 0] : [a, m + 1];
+  return [`${a}-${dos(m + 1)}-01`, `${a2}-${dos(m2 + 1)}-01`];
+}
+
+function iniciales(nombre) {
+  const partes = String(nombre).trim().split(/\s+/);
+  return ((partes[0]?.[0] || "") + (partes[1]?.[0] || "")).toUpperCase();
+}
+
+/* ---------- 1. Traer y pintar ---------- */
+export async function pintarAuxiliares() {
+  const error = $("#aux-error");
+  try {
+    const [bandeja, turnos] = await Promise.all([cargarBandeja(usuarioActivo().id), turnosEntre(...rangoMesActual())]);
+    auxiliares = bandeja.perfiles.map((perfil) => {
+      const deEste = turnos.filter((t) => t.auxiliary_id === perfil.id);
+      const ots = deEste.flatMap((t) =>
+        (t.work_orders || []).filter((o) => o.state === "activo").map((o) => ({ turnoId: t.id, estado: ESTADO_OT[o.status] || "pendiente" })),
+      );
+      return { perfil, r: cumplimientoMes(deEste.map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" })), ots) };
+    });
+    cargado = true;
+    error.hidden = true;
+  } catch (e) {
+    error.textContent = e.tipo === "sin-conexion" ? "Sin conexión. Para ver y gestionar auxiliares necesitas internet." : e.message;
+    error.hidden = false;
+    if (!cargado) return;
+  }
+  pintarLista();
+}
+
+function pintarLista() {
+  const busqueda = textoBuscable($("#aux-buscar").value.trim());
+  const visibles = auxiliares.filter(
+    ({ perfil }) => !busqueda || textoBuscable(`${perfil.full_name} ${perfil.username}`).includes(busqueda),
+  );
+  const conDatos = auxiliares.filter((a) => !a.r.sinRegistros);
+  $("#aux-titulo").textContent = `Mis auxiliares (${auxiliares.length})`;
+  $("#aux-resumen").textContent = auxiliares.length
+    ? `Este mes: ${conDatos.filter((a) => a.r.cumple).length} de ${conDatos.length} con registros cumplen la meta.`
+    : "";
+
+  const lista = $("#aux-lista");
+  lista.innerHTML = "";
+  if (!auxiliares.length) {
+    lista.appendChild(crear("li", "historial-vacio", 'Todavía no tienes auxiliares. Toca "+ Agregar" para crear la primera cuenta.'));
+    return;
+  }
+  if (!visibles.length) {
+    lista.appendChild(crear("li", "historial-vacio", "Nadie coincide con la búsqueda."));
+    return;
+  }
+  for (const { perfil, r } of visibles) {
+    const li = crear("li", "aux-item");
+    li.dataset.id = perfil.id;
+    const avatar = crear("span", "avatar aux-avatar", iniciales(perfil.full_name));
+    avatar.setAttribute("aria-hidden", "true");
+    const textos = crear("div", "aux-textos");
+    textos.append(
+      crear("strong", "", perfil.full_name),
+      crear("small", "", `@${perfil.username}${perfil.desde ? ` · desde ${formatearFecha(perfil.desde)}` : ""}`),
+    );
+    const porcentaje = r.sinRegistros
+      ? crear("span", "aux-porcentaje", "—")
+      : crear("span", `aux-porcentaje ${r.cumple ? "verde" : "rojo"}`, formatoPorcentaje(r.porcentaje));
+    porcentaje.title = r.sinRegistros ? "Sin registros este mes" : `${r.total} turnos este mes`;
+    const fila = crear("div", "aux-fila");
+    fila.append(avatar, textos, porcentaje);
+
+    const acciones = crear("div", "aux-acciones");
+    const boton = (texto, accion, clase = "boton-secundario") => {
+      const b = crear("button", clase, texto);
+      b.type = "button";
+      b.dataset.accion = accion;
+      return b;
+    };
+    acciones.append(
+      boton("Ver OT", "ver"),
+      boton("Contraseña nueva", "contrasena"),
+      boton("Quitar", "quitar", "boton-secundario boton-peligro"),
+    );
+    li.append(fila, acciones);
+    lista.appendChild(li);
+  }
+}
+
+$("#aux-buscar").addEventListener("input", pintarLista);
+
+/* ---------- 2. Usuario y contraseña (se muestran UNA vez) ---------- */
+const dialogoCredenciales = $("#dialogo-credenciales");
+function mostrarCredenciales({ titulo, texto, usuario, contrasena }) {
+  $("#credenciales-titulo").textContent = titulo;
+  $("#credenciales-texto").textContent = texto;
+  $("#credenciales-usuario").textContent = usuario;
+  $("#credenciales-contrasena").textContent = contrasena;
+  $("#credenciales-copiar").textContent = "Copiar";
+  dialogoCredenciales.showModal();
+}
+$("#credenciales-copiar").addEventListener("click", async (evento) => {
+  const boton = evento.currentTarget;
+  const texto = `Usuario: ${$("#credenciales-usuario").textContent}\nContraseña: ${$("#credenciales-contrasena").textContent}`;
+  try {
+    await navigator.clipboard.writeText(texto);
+    boton.textContent = "¡Copiado!";
+  } catch {
+    boton.textContent = "No se pudo copiar";
+  }
+});
+// Al cerrar, la contraseña se borra de la pantalla
+dialogoCredenciales.addEventListener("close", () => {
+  $("#credenciales-contrasena").textContent = "";
+});
+$("#credenciales-listo").addEventListener("click", () => dialogoCredenciales.close());
+
+const mensajeDe = (e) => (e.tipo === "sin-conexion" ? "Sin conexión. Necesitas internet para esto." : e.message);
+
+/* ---------- 3. Acciones de cada auxiliar ---------- */
+$("#aux-lista").addEventListener("click", async (evento) => {
+  const boton = evento.target.closest("[data-accion]");
+  if (!boton) return;
+  const item = auxiliares.find((a) => a.perfil.id === boton.closest(".aux-item").dataset.id);
+  if (!item) return;
+  const { perfil } = item;
+
+  if (boton.dataset.accion === "ver") {
+    document.dispatchEvent(new CustomEvent("ver-ot-de", { detail: perfil.id }));
+    return;
+  }
+
+  if (boton.dataset.accion === "contrasena") {
+    const si = await confirmar(
+      `Se creará una contraseña nueva para ${perfil.full_name} (@${perfil.username}). La anterior deja de funcionar.`,
+      { titulo: "¿Contraseña nueva?", aceptar: "Generar" },
+    );
+    if (!si) return;
+    boton.disabled = true;
+    try {
+      const r = await gestionarAuxiliares("contrasena", { auxiliarId: perfil.id });
+      mostrarCredenciales({
+        titulo: "Contraseña nueva",
+        texto: `Entrégasela a ${perfil.full_name}. Con ella entra desde ahora.`,
+        usuario: r.usuario,
+        contrasena: r.contrasena,
+      });
+    } catch (e) {
+      avisar(mensajeDe(e), { titulo: "No se pudo cambiar", tipo: "error" });
+    } finally {
+      boton.disabled = false;
+    }
+    return;
+  }
+
+  if (boton.dataset.accion === "quitar") {
+    const motivo = await pedirTexto(
+      `${perfil.full_name} saldrá de tu lista y su cuenta quedará desactivada (ya no podrá entrar). Sus turnos y OT se conservan, y lo puedes reincorporar después.`,
+      { titulo: "Quitar auxiliar", etiqueta: "Motivo (ej: renunció, cambio de equipo)", aceptar: "Quitar" },
+    );
+    if (motivo === null) return;
+    if (motivo.trim().length < 3) {
+      avisar("Escribe el motivo (al menos 3 letras).", { titulo: "Falta el motivo", tipo: "alerta" });
+      return;
+    }
+    boton.disabled = true;
+    try {
+      await gestionarAuxiliares("quitar", { auxiliarId: perfil.id, motivo: motivo.trim() });
+      mostrarMensaje(`${perfil.full_name.split(" ")[0]} salió de tu lista`);
+      await pintarAuxiliares();
+    } catch (e) {
+      boton.disabled = false;
+      avisar(mensajeDe(e), { titulo: "No se pudo quitar", tipo: "error" });
+    }
+  }
+});
+
+/* ---------- 4. Agregar: cuenta nueva o reincorporar ---------- */
+const dialogoAgregar = $("#dialogo-agregar-aux");
+const formNuevo = $("#form-aux-nuevo");
+let usuarioTocado = false; // si la persona escribió el usuario, no se sugiere otro
+
+function errorEn(id, mensaje) {
+  $(id).textContent = mensaje || "";
+  $(id).hidden = !mensaje;
+}
+
+// Sugerencia: primera letra del nombre + segunda palabra ("Ana Pérez" → "aperez")
+function sugerirUsuario(nombre) {
+  const p = textoBuscable(nombre).replace(/[^a-z\s]/g, "").trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return "";
+  return ((p[0][0] || "") + (p[1] || p[0].slice(1))).slice(0, 40);
+}
+
+function cambiarModo() {
+  const reinc = dialogoAgregar.querySelector("[name=modoAgregar]:checked").value === "reincorporar";
+  formNuevo.hidden = reinc;
+  $("#aux-reincorporar").hidden = !reinc;
+  if (reinc) pintarDisponibles();
+}
+
+$("#aux-agregar").addEventListener("click", () => {
+  formNuevo.reset();
+  usuarioTocado = false;
+  errorEn("#aux-nuevo-error", "");
+  dialogoAgregar.querySelector("[name=modoAgregar][value=nuevo]").checked = true;
+  cambiarModo();
+  dialogoAgregar.showModal();
+  formNuevo.elements.nombre.focus();
+});
+dialogoAgregar.querySelectorAll("[name=modoAgregar]").forEach((r) => r.addEventListener("change", cambiarModo));
+dialogoAgregar.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => dialogoAgregar.close()));
+
+formNuevo.elements.nombre.addEventListener("input", () => {
+  if (!usuarioTocado) formNuevo.elements.usuario.value = sugerirUsuario(formNuevo.elements.nombre.value);
+});
+formNuevo.elements.usuario.addEventListener("input", () => {
+  usuarioTocado = true;
+  formNuevo.elements.usuario.value = formNuevo.elements.usuario.value.toLowerCase().replace(/\s/g, "");
+});
+
+formNuevo.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const nombre = formNuevo.elements.nombre.value.trim().replace(/\s+/g, " ");
+  const usuario = formNuevo.elements.usuario.value.trim().toLowerCase();
+  if (nombre.length < 2) return errorEn("#aux-nuevo-error", "Escribe el nombre completo.");
+  if (!/^[a-z0-9._-]{3,40}$/.test(usuario)) {
+    return errorEn("#aux-nuevo-error", "El usuario debe tener de 3 a 40 letras minúsculas o números, sin espacios ni tildes.");
+  }
+  errorEn("#aux-nuevo-error", "");
+  const boton = $("#aux-crear");
+  boton.disabled = true;
+  boton.textContent = "Creando…";
+  try {
+    const r = await gestionarAuxiliares("crear", { nombre, usuario });
+    dialogoAgregar.close();
+    mostrarCredenciales({
+      titulo: "Cuenta creada",
+      texto: `${r.nombre} ya está en tu lista. Entrégale estos datos para que entre a la app.`,
+      usuario: r.usuario,
+      contrasena: r.contrasena,
+    });
+    pintarAuxiliares();
+  } catch (e) {
+    errorEn("#aux-nuevo-error", mensajeDe(e));
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Crear cuenta";
+  }
+});
+
+async function pintarDisponibles() {
+  const lista = $("#aux-disponibles");
+  lista.innerHTML = "";
+  lista.appendChild(crear("li", "historial-vacio", "Buscando…"));
+  errorEn("#aux-reinc-error", "");
+  let disponibles = [];
+  try {
+    disponibles = (await gestionarAuxiliares("disponibles")).auxiliares || [];
+  } catch (e) {
+    lista.innerHTML = "";
+    return errorEn("#aux-reinc-error", mensajeDe(e));
+  }
+  lista.innerHTML = "";
+  if (!disponibles.length) {
+    lista.appendChild(crear("li", "historial-vacio", "No hay auxiliares sin coordinador."));
+    return;
+  }
+  for (const a of disponibles) {
+    const li = crear("li", "aux-item");
+    const textos = crear("div", "aux-textos");
+    textos.append(crear("strong", "", a.full_name), crear("small", "", `@${a.username}${a.active ? "" : " · desactivado"}`));
+    const boton = crear("button", "boton-secundario", "Reincorporar");
+    boton.type = "button";
+    boton.addEventListener("click", async () => {
+      if (!(await confirmar(`${a.full_name} pasará a tu lista y su cuenta se activa de nuevo.`, { titulo: "¿Reincorporar?", aceptar: "Reincorporar" }))) return;
+      boton.disabled = true;
+      try {
+        await gestionarAuxiliares("reincorporar", { auxiliarId: a.id });
+        dialogoAgregar.close();
+        mostrarMensaje(`${a.full_name.split(" ")[0]} está de nuevo en tu lista`);
+        pintarAuxiliares();
+      } catch (e) {
+        boton.disabled = false;
+        errorEn("#aux-reinc-error", mensajeDe(e));
+      }
+    });
+    const fila = crear("div", "aux-fila");
+    fila.append(textos, boton);
+    li.appendChild(fila);
+    lista.appendChild(li);
+  }
+}

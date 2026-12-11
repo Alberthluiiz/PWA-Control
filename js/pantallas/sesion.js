@@ -20,6 +20,7 @@ import { pintarAvatar } from "../utilidades/avatar.js";
 import { refrescar, ir } from "./navegacion.js";
 import "./coordinador.js"; // registra la vista #coord (panel del coordinador)
 import { ofrecerSubida, hayDatosLocales } from "./subir-local.js";
+import { avisar, confirmar } from "../utilidades/dialogos.js";
 
 const $ = (selector) => document.querySelector(selector);
 const dialogoSesion = $("#dialogo-sesion");
@@ -217,7 +218,7 @@ setInterval(() => document.visibilityState === "visible" && actualizarDelServido
 window.addEventListener("unhandledrejection", (evento) => {
   if (evento.reason?.aviso) {
     evento.preventDefault();
-    alert(evento.reason.message);
+    avisar(evento.reason.message, { titulo: "No se pudo hacer", tipo: "alerta" });
   }
 });
 
@@ -316,7 +317,7 @@ $("#lista-avisos").addEventListener("click", (evento) => {
 $("#lista-problemas").addEventListener("click", async (evento) => {
   const boton = evento.target.closest("[data-descartar]");
   if (!boton) return;
-  if (!confirm("¿Descartar este cambio? En el celular quedará lo mismo que tiene el servidor.")) return;
+  if (!(await confirmar("En el celular quedará lo mismo que tiene el servidor.", { titulo: "¿Descartar este cambio?", aceptar: "Descartar", peligro: true }))) return;
   await enLinea.descartarOperacion(boton.dataset.descartar);
   pintarAvisos();
 });
@@ -328,7 +329,9 @@ $("#sincronizar-ahora").addEventListener("click", async (evento) => {
     await enLinea.sincronizarAhora();
   } catch (error) {
     if (error.tipo === "sesion") return abrirEntrar();
-    alert(error.tipo === "sin-conexion" ? "Sin conexión. Se enviará solo cuando vuelva internet." : error.message);
+    await (error.tipo === "sin-conexion"
+      ? avisar("Se enviará solo cuando vuelva internet.", { titulo: "Sin conexión", tipo: "alerta" })
+      : avisar(error.message, { titulo: "No se pudo enviar", tipo: "error" }));
   } finally {
     boton.disabled = false;
     pintarAvisos();
@@ -354,6 +357,7 @@ function abrirPerfil() {
 }
 $("#boton-perfil").addEventListener("click", abrirPerfil);
 $("#nav-perfil").addEventListener("click", abrirPerfil);
+$("#nav-perfil-cv").addEventListener("click", abrirPerfil); // barra del coordinador
 $("#cerrar-perfil").addEventListener("click", () => dialogoPerfil.close());
 
 // Cerrar sesión: primero se intenta enviar lo pendiente. Después se
@@ -364,7 +368,7 @@ $("#cerrar-sesion").addEventListener("click", async () => {
   const estado = await enLinea.estadoSincronizacion();
   if (
     estado?.total &&
-    !confirm(`Tienes ${estado.total} registro(s) que NO se han enviado al servidor.\nSi cierras sesión ahora SE PIERDEN. ¿Cerrar de todas formas?`)
+    !(await confirmar(`Tienes ${estado.total} registro(s) que NO se han enviado al servidor.\nSi cierras sesión ahora SE PIERDEN.`, { titulo: "¿Cerrar de todas formas?", aceptar: "Cerrar sesión", peligro: true }))
   ) return;
   const fotos = await enLinea.borrarDatosLocales();
   for (const id of fotos) await borrarFoto(id).catch(() => {});

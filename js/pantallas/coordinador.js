@@ -7,6 +7,8 @@
      #coord/<id>   → una OT: datos, turno ligado, historial y revisión
 
      #coord/cumplimiento → cumplimiento del mes por auxiliar (meta 80 %)
+     #coord/auxiliares   → mis auxiliares: lista, agregar, contraseña, quitar
+                           (pantallas/auxiliares.js)
    ========================================================= */
 import { registrarVista, ir, refrescar } from "./navegacion.js";
 import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, otsEntre, turnoDeOT, LIMITE_REVISADAS, ESTADO_OT } from "../datos/supabase/coordinador.js";
@@ -19,6 +21,8 @@ import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.j
 import { formatearFecha, diasDesde, mesesCompletos } from "../utilidades/fechas.js";
 import { exportarCumplimiento } from "./excel-coordinador.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
+import { confirmar } from "../utilidades/dialogos.js";
+import { pintarAuxiliares, textoBuscable } from "./auxiliares.js";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#form-revision");
@@ -112,17 +116,23 @@ function pintarBandeja() {
   pintarResumen(delAuxiliar);
   document.querySelectorAll("#coord-filtros .filtro").forEach((b) => b.classList.toggle("activo", b.dataset.filtro === filtro));
   // Por revisar: las más antiguas primero (las que más esperan)
-  let visibles = delAuxiliar.filter((ot) => filtro === "todas" || estadoApp(ot) === filtro);
+  const busqueda = textoBuscable($("#coord-buscar").value.trim());
+  const coincide = (ot) =>
+    !busqueda || textoBuscable(`${nombreAuxiliar(ot.auxiliary_id)} ${ot.number} ${ot.reason}`).includes(busqueda);
+  let visibles = delAuxiliar.filter((ot) => (filtro === "todas" || estadoApp(ot) === filtro) && coincide(ot));
+  pintarContadorBarra();
   if (filtro === "pendiente") visibles = [...visibles].reverse();
   const lista = $("#coord-lista");
   lista.innerHTML = "";
   if (!bandeja) return;
   if (!bandeja.perfiles.length) {
-    lista.appendChild(crear("li", "historial-vacio", "Todavía no tienes auxiliares asignados. Pídelo al administrador."));
+    lista.appendChild(crear("li", "historial-vacio", 'Todavía no tienes auxiliares. Agrégalos en "Auxiliares", abajo.'));
     return;
   }
   if (!visibles.length) {
-    lista.appendChild(crear("li", "historial-vacio", filtro === "pendiente" ? "No hay OT por revisar. ¡Al día!" : "No hay OT en este grupo."));
+    lista.appendChild(
+      crear("li", "historial-vacio", busqueda ? "Ninguna OT coincide con la búsqueda." : filtro === "pendiente" ? "No hay OT por revisar. ¡Al día!" : "No hay OT en este grupo."),
+    );
     return;
   }
   visibles.forEach((ot) => lista.appendChild(itemOT(ot)));
@@ -132,6 +142,24 @@ function pintarBandeja() {
     );
   }
 }
+
+// Numerito de OT por revisar en "Revisión" (barra de abajo)
+function pintarContadorBarra() {
+  const n = (bandeja?.ots || []).filter((ot) => ot.status === "pendiente" && bandeja.perfiles.some((p) => p.id === ot.auxiliary_id)).length;
+  const contador = $("#nav-coord-contador");
+  contador.textContent = n > 99 ? "99+" : n;
+  contador.hidden = n === 0;
+}
+
+$("#coord-buscar").addEventListener("input", () => pintarBandeja());
+
+// "Ver OT" desde Mis auxiliares: la bandeja de ese auxiliar, todas
+document.addEventListener("ver-ot-de", (evento) => {
+  auxiliarElegido = evento.detail;
+  filtro = "todas";
+  $("#coord-buscar").value = "";
+  ir("#coord");
+});
 
 $("#coord-filtros").addEventListener("click", (evento) => {
   const boton = evento.target.closest(".filtro");
@@ -259,13 +287,15 @@ form.addEventListener("submit", async (evento) => {
   if (accion === "no_validada" && !comentario) {
     return mostrarError(errorCaja, new Error("Escribe el motivo: el auxiliar necesita saber por qué no se validó."));
   }
-  const textos = {
-    validada: `¿Validar la ${ot.number}? No se descontará.`,
-    no_validada: `¿Marcar la ${ot.number} como NO validada? El faltante se descontará.`,
-    pendiente: `¿Devolver la ${ot.number} a revisión (pendiente)?`,
-    comentario: `¿Guardar ${hayCorreccion ? "la corrección" : "el comentario"} en la ${ot.number}?`,
+  const persona = nombreAuxiliar(ot.auxiliary_id);
+  const ventanas = {
+    validada: { titulo: `Validar ${ot.number}`, texto: "El descuadre queda cubierto y no se descontará.", aceptar: "Validar", tipo: "exito" },
+    no_validada: { titulo: `No validar ${ot.number}`, texto: "Si es un faltante, se descontará.", aceptar: "No validar", peligro: true },
+    pendiente: { titulo: `Devolver ${ot.number}`, texto: "La OT vuelve a quedar pendiente de revisión.", aceptar: "Devolver" },
+    comentario: { titulo: hayCorreccion ? "Guardar corrección" : "Guardar comentario", texto: `Se guardará en la ${ot.number}.`, aceptar: "Guardar" },
   };
-  if (!confirm(`${textos[accion]}\n${nombreAuxiliar(ot.auxiliary_id)} recibirá un aviso.`)) return;
+  const v = ventanas[accion];
+  if (!(await confirmar(`${v.texto}\n${persona} recibirá un aviso.`, v))) return;
 
   const botones = form.querySelectorAll("button");
   botones.forEach((b) => (b.disabled = true));
@@ -335,8 +365,10 @@ async function pintarCumplimiento(traer = true) {
 
   // Los que no cumplen primero (del más bajo al más alto); sin registros al final
   const orden = { "no-cumple": 0, cumple: 1, "sin-registros": 2 };
+  const busqueda = textoBuscable($("#cumpl-buscar").value.trim());
   const visibles = filas
     .filter((f) => filtroCumplimiento === "todos" || grupo(f) === filtroCumplimiento)
+    .filter((f) => !busqueda || textoBuscable(`${f.perfil.full_name} ${f.perfil.username}`).includes(busqueda))
     .sort((a, b) => orden[grupo(a)] - orden[grupo(b)] || a.r.porcentaje - b.r.porcentaje);
 
   lista.innerHTML = "";
@@ -345,7 +377,7 @@ async function pintarCumplimiento(traer = true) {
     return;
   }
   if (!visibles.length) {
-    lista.appendChild(crear("li", "historial-vacio", "Nadie en este grupo."));
+    lista.appendChild(crear("li", "historial-vacio", busqueda ? "Nadie coincide con la búsqueda." : "Nadie en este grupo."));
     return;
   }
   for (const { perfil, r } of visibles) {
@@ -377,6 +409,8 @@ async function pintarCumplimiento(traer = true) {
     lista.appendChild(li);
   }
 }
+
+$("#cumpl-buscar").addEventListener("input", () => pintarCumplimiento(false));
 
 $("#cumpl-filtros").addEventListener("click", (evento) => {
   const boton = evento.target.closest(".filtro");
@@ -428,12 +462,25 @@ async function mostrar([id]) {
     return;
   }
   const esCumplimiento = id === "cumplimiento";
+  const esAuxiliares = id === "auxiliares";
   $("#coord-bandeja").hidden = Boolean(id);
   $("#coord-cumplimiento").hidden = !esCumplimiento;
-  $("#coord-detalle").hidden = !id || esCumplimiento;
+  $("#coord-auxiliares").hidden = !esAuxiliares;
+  $("#coord-detalle").hidden = !id || esCumplimiento || esAuxiliares;
+  // Barra de abajo: marcar la sección (el detalle de una OT es de "Revisión")
+  const seccion = esCumplimiento ? "cumplimiento" : esAuxiliares ? "auxiliares" : "bandeja";
+  document.querySelectorAll(".nav-coordinador [data-coord]").forEach((enlace) => {
+    const activo = enlace.dataset.coord === seccion;
+    enlace.classList.toggle("activo", activo);
+    if (activo) enlace.setAttribute("aria-current", "page");
+    else enlace.removeAttribute("aria-current");
+  });
   if (esCumplimiento) {
     document.querySelector("#titulo-vista").textContent = "Cumplimiento";
     await pintarCumplimiento();
+  } else if (esAuxiliares) {
+    document.querySelector("#titulo-vista").textContent = "Auxiliares";
+    await pintarAuxiliares();
   } else if (id) {
     await pintarDetalle(decodeURIComponent(id));
   } else {

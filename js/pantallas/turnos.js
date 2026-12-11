@@ -20,6 +20,7 @@ import { mismoId } from "../utilidades/ids.js";
 import { esImagenValida } from "../utilidades/seguridad.js";
 import { achicarComprobante } from "../utilidades/imagenes.js";
 import { etiquetaSync } from "./etiqueta-sync.js";
+import { avisar, confirmar } from "../utilidades/dialogos.js";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#form-turno");
@@ -217,7 +218,7 @@ async function usarFoto(evento) {
     fotoQuitada = false;
     mostrarPrevia(fotoNueva);
   } catch {
-    alert("No se pudo leer esa imagen. Prueba con otra foto.");
+    avisar("Prueba con otra foto.", { titulo: "No se pudo leer esa imagen", tipo: "error" });
   }
 }
 $("#input-comprobante").addEventListener("change", usarFoto);
@@ -279,7 +280,7 @@ form.addEventListener("submit", async (evento) => {
   botonGuardar.disabled = true;
   try {
     const { turno, errorFoto } = await guardarTurno(campos, turnoEditando, { nueva: fotoNueva, quitada: fotoQuitada });
-    if (errorFoto) alert("El turno se guardó, pero no se pudo guardar la foto del comprobante.");
+    if (errorFoto) avisar("El turno se guardó, pero no se pudo guardar la foto del comprobante.", { titulo: "Foto no guardada", tipo: "alerta" });
 
     let errorOT = null;
     if (otNueva) {
@@ -297,7 +298,7 @@ form.addEventListener("submit", async (evento) => {
 
     if (errorOT) {
       // El turno quedó guardado; la OT se puede volver a intentar desde su pantalla
-      alert(`El turno se guardó, pero la OT no: ${errorOT.message}\nRevisa los datos y regístrala de nuevo.`);
+      await avisar(`${errorOT.message}\nRevisa los datos y regístrala de nuevo.`, { titulo: "El turno se guardó, la OT no", tipo: "alerta" });
       ir(`#ot/nueva/${encodeURIComponent(turno.id)}`);
       return;
     }
@@ -427,7 +428,7 @@ listaHistorial.addEventListener("click", async (evento) => {
     ir(`#turnos/editar/${encodeURIComponent(turno.id)}`);
   } else if (boton.classList.contains("ver-comprobante")) {
     abrirComprobante(turno);
-  } else if (confirm(`¿Eliminar el turno de ${turno.estacion} del ${formatearFecha(turno.fecha)}?\nSus OT se conservan, pero quedan sin turno.`)) {
+  } else if (await confirmar(`${turno.estacion} · ${formatearFecha(turno.fecha)}\nSus OT se conservan, pero quedan sin turno.`, { titulo: "¿Eliminar este turno?", aceptar: "Eliminar", peligro: true })) {
     await eliminarTurno(turno);
     if (mismoId(turnoEditando, turno.id)) {
       limpiarFormulario();
@@ -448,7 +449,7 @@ async function abrirComprobante(turno) {
   } catch {
     foto = null;
   }
-  if (!foto) return alert("No se encontró la foto de este comprobante en este celular.");
+  if (!foto) return avisar("La foto de este comprobante no está guardada en este celular.", { titulo: "Sin foto" });
   urlComprobante = URL.createObjectURL(foto);
   $("#comprobante-imagen").src = urlComprobante;
   $("#comprobante-detalle").textContent = `${turno.estacion} · ${formatearFecha(turno.fecha)}`;

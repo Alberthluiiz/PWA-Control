@@ -5,6 +5,8 @@
    Así un archivo equivocado (un PDF, un video) o gigante no traba el celular.
    ========================================================= */
 
+import { avisar } from "./dialogos.js";
+
 export const MAXIMO_FOTO_MB = 30; // las fotos de celular pesan entre 2 y 12 MB
 export const MAXIMO_COPIA_MB = 100; // una copia con muchas fotos pesa unos 20-50 MB
 
@@ -14,11 +16,11 @@ export function esImagenValida(archivo) {
   // archivo.type lo pone el celular: "image/jpeg", "image/png", "image/heic"...
   // (algunos celulares lo dejan vacío; en ese caso se deja intentar)
   if (archivo.type && !archivo.type.startsWith("image/")) {
-    alert("Ese archivo no es una imagen. Elige una foto.");
+    avisar("Elige una foto.", { titulo: "Ese archivo no es una imagen", tipo: "alerta" });
     return false;
   }
   if (archivo.size > MAXIMO_FOTO_MB * 1024 * 1024) {
-    alert(`La foto pesa más de ${MAXIMO_FOTO_MB} MB. Elige una más liviana.`);
+    avisar(`Pesa más de ${MAXIMO_FOTO_MB} MB. Elige una más liviana.`, { titulo: "Foto muy pesada", tipo: "alerta" });
     return false;
   }
   return true;

@@ -222,3 +222,9 @@ export function modificar(tabla, consulta, cambios) {
 export function rpc(funcion, argumentos = {}) {
   return pedir("POST", `/rest/v1/rpc/${funcion}`, { cuerpo: argumentos });
 }
+
+// Llamar una Edge Function (código que corre en el servidor de Supabase),
+// ej. "gestion-auxiliares". Va con la sesión de la persona.
+export function funcionServidor(nombre, cuerpo = {}) {
+  return pedir("POST", `/functions/v1/${nombre}`, { cuerpo });
+}
