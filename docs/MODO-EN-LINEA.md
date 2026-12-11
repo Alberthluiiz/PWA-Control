@@ -92,6 +92,11 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   coordinador activo sobre **sus** auxiliares. La contraseña la genera el servidor, se
   muestra **una vez** y no se guarda. Quitar = cerrar la asignación + desactivar y bloquear
   la cuenta (sus datos se conservan). Todo queda en la auditoría (`entity = 'account'`).
+- **Cumplimiento con gráfica y reporte**: el tablero muestra una barra por auxiliar
+  (verde = a favor, ámbar = esperan respuesta, línea = meta 80 %), con botón Gráfica/Lista;
+  tocar una barra abre sus OT. "Reporte PDF" arma una hoja con resumen, gráfica y tabla y
+  abre la ventana de imprimir ("Guardar como PDF"). Usa la misma fórmula; no agrega ninguna.
+  Código: `js/pantallas/grafica-cumplimiento.js` y `js/pantallas/reporte-coordinador.js`.
 - Todas las ventanas (avisos, confirmaciones, preguntas) usan el estilo de la app
   (`js/utilidades/dialogos.js`): ya no se usan `alert`, `confirm` ni `prompt`.
 

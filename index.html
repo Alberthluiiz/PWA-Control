@@ -514,12 +514,22 @@
               <button type="button" class="filtro" data-filtro="sin-registros">Sin registros</button>
             </div>
             <p class="mensaje-error" id="cumpl-error" role="alert" hidden></p>
-            <ul class="lista-cumplimiento" id="cumpl-lista"></ul>
-            <button type="button" class="boton-secundario boton-ancho" id="cumpl-excel">Exportar Excel del mes</button>
+            <!-- Gráfica o lista (coordinador.js → pintarCumplimiento) -->
+            <div class="segmentado pestanas-vista" id="cumpl-vista" role="group" aria-label="Ver como">
+              <button type="button" class="activo" data-vista-cumpl="grafica" aria-pressed="true">Gráfica</button>
+              <button type="button" data-vista-cumpl="lista" aria-pressed="false">Lista</button>
+            </div>
+            <div id="cumpl-grafica"></div>
+            <ul class="lista-cumplimiento" id="cumpl-lista" hidden></ul>
+            <div class="botones-reporte">
+              <button type="button" class="boton-secundario" id="cumpl-reporte">Reporte PDF</button>
+              <button type="button" class="boton-secundario" id="cumpl-excel">Excel del mes</button>
+            </div>
             <p class="campo-ayuda">
               Cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de turnos del mes.
               Un descuadre con OT pendiente cuenta en contra hasta que la valides. Los sobrantes también
-              son descuadres. Toca un auxiliar para ver sus OT.
+              son descuadres. Toca un auxiliar (o su barra) para ver sus OT. "Reporte PDF" abre la ventana de
+              imprimir: elige "Guardar como PDF".
             </p>
           </div>
         </div>
@@ -646,6 +656,10 @@
         </div>
       </section>
     </main>
+
+    <!-- Reporte para imprimir / PDF del coordinador (reporte-coordinador.js).
+         En pantalla no se ve nunca: solo al imprimir. -->
+    <div id="reporte-imprimir" class="reporte-imprimir" aria-hidden="true"></div>
 
     <!-- ================= PIE DE PÁGINA ================= -->
     <footer class="pie">

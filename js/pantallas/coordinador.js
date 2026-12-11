@@ -23,6 +23,8 @@ import { exportarCumplimiento } from "./excel-coordinador.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
 import { confirmar } from "../utilidades/dialogos.js";
 import { pintarAuxiliares, textoBuscable } from "./auxiliares.js";
+import { graficaCumplimiento } from "./grafica-cumplimiento.js";
+import { imprimirReporte } from "./reporte-coordinador.js";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#form-revision");
@@ -314,6 +316,7 @@ form.addEventListener("submit", async (evento) => {
 
 /* =================== 3. CUMPLIMIENTO DEL MES =================== */
 let filtroCumplimiento = "todos";
+let vistaCumplimiento = "grafica"; // "grafica" | "lista"
 let turnosDelMes = null; // lo último traído para el tablero
 let filasCumplimiento = []; // todas (sin filtro), para el Excel
 
@@ -356,6 +359,16 @@ async function pintarCumplimiento(traer = true) {
   });
   filasCumplimiento = filas;
   $("#cumpl-excel").disabled = !filas.length;
+  $("#cumpl-reporte").disabled = !filas.length;
+  document.querySelectorAll("#cumpl-vista [data-vista-cumpl]").forEach((b) => {
+    const activo = b.dataset.vistaCumpl === vistaCumplimiento;
+    b.classList.toggle("activo", activo);
+    b.setAttribute("aria-pressed", String(activo));
+  });
+  const grafica = $("#cumpl-grafica");
+  grafica.hidden = vistaCumplimiento !== "grafica";
+  lista.hidden = vistaCumplimiento !== "lista";
+  grafica.replaceChildren();
   const grupo = (f) => (f.r.sinRegistros ? "sin-registros" : f.r.cumple ? "cumple" : "no-cumple");
   const conDatos = filas.filter((f) => !f.r.sinRegistros);
   $("#cumpl-resumen").textContent = bandeja.perfiles.length
@@ -372,14 +385,18 @@ async function pintarCumplimiento(traer = true) {
     .sort((a, b) => orden[grupo(a)] - orden[grupo(b)] || a.r.porcentaje - b.r.porcentaje);
 
   lista.innerHTML = "";
-  if (!bandeja.perfiles.length) {
-    lista.appendChild(crear("li", "historial-vacio", "Todavía no tienes auxiliares asignados."));
+  const vacio = !bandeja.perfiles.length
+    ? "Todavía no tienes auxiliares asignados."
+    : !visibles.length
+      ? busqueda ? "Nadie coincide con la búsqueda." : "Nadie en este grupo."
+      : "";
+  if (vacio) {
+    lista.appendChild(crear("li", "historial-vacio", vacio));
+    grafica.appendChild(crear("p", "historial-vacio", vacio));
     return;
   }
-  if (!visibles.length) {
-    lista.appendChild(crear("li", "historial-vacio", busqueda ? "Nadie coincide con la búsqueda." : "Nadie en este grupo."));
-    return;
-  }
+  // La gráfica sigue el mismo buscador y filtro que la lista
+  grafica.appendChild(graficaCumplimiento(visibles, { meta: META_EFICIENCIA, interactivo: true }));
   for (const { perfil, r } of visibles) {
     const li = document.createElement("li");
     const boton = crear("button", `cumpl-item cumpl-${grupo({ r })}`);
@@ -419,6 +436,25 @@ $("#cumpl-filtros").addEventListener("click", (evento) => {
   pintarCumplimiento(false);
 });
 
+$("#cumpl-vista").addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-vista-cumpl]");
+  if (!boton) return;
+  vistaCumplimiento = boton.dataset.vistaCumpl;
+  pintarCumplimiento(false);
+});
+
+// Reporte para imprimir o guardar en PDF: siempre con TODOS sus
+// auxiliares (sin el buscador ni el filtro) del mes que se está viendo
+$("#cumpl-reporte").addEventListener("click", () => {
+  if (!filasCumplimiento.length) return;
+  imprimirReporte({
+    filas: filasCumplimiento,
+    nombreMes: `${mesesCompletos[mesVisible.mes]} ${mesVisible.anio}`,
+    coordinador: usuarioActivo()?.nombre || "",
+    meta: META_EFICIENCIA,
+  });
+});
+
 // Excel del mes que se está viendo (lo ya traído del servidor)
 $("#cumpl-excel").addEventListener("click", async (evento) => {
   if (!bandeja || !filasCumplimiento.length) return;
@@ -445,14 +481,16 @@ $("#cumpl-excel").addEventListener("click", async (evento) => {
   }
 });
 
-// Tocar un auxiliar → su bandeja de OT (todas)
-$("#cumpl-lista").addEventListener("click", (evento) => {
+// Tocar un auxiliar (en la lista o en la gráfica) → su bandeja de OT (todas)
+const abrirOTDe = (evento) => {
   const boton = evento.target.closest("[data-auxiliar]");
   if (!boton) return;
   auxiliarElegido = boton.dataset.auxiliar;
   filtro = "todas";
   ir("#coord");
-});
+};
+$("#cumpl-lista").addEventListener("click", abrirOTDe);
+$("#cumpl-grafica").addEventListener("click", abrirOTDe);
 
 /* =================== 4. LA VISTA =================== */
 async function mostrar([id]) {

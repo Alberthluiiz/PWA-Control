@@ -19,6 +19,9 @@
   --naranja-texto: #fb923c; /* mismo naranja para letras */
   --amarillo: #fbbf24;
   --borde: #243049;
+  /* Gráfica de cumplimiento (validados para daltonismo sobre la tarjeta oscura) */
+  --graf-favor: #10b981;
+  --graf-espera: #d97706;
   --sombra: none;
   color-scheme: dark; /* calendario, listas y barras del navegador en oscuro */
 }
@@ -44,6 +47,8 @@
   --naranja-texto: #c2410c; /* más oscuro para que se lea sobre blanco */
   --amarillo: #b45309; /* ámbar oscuro: se distingue del naranja principal */
   --borde: #e5e7eb;
+  --graf-favor: #059669;
+  --graf-espera: #b45309;
   --sombra: 0 1px 3px rgb(31 41 55 / 0.08);
   color-scheme: light;
 }
@@ -2431,4 +2436,246 @@ body:not(.rol-coordinador) .nav-coordinador {
   margin: 0 0 1.1rem;
   color: var(--amarillo);
   font-size: 0.8rem;
+}
+
+/* =========================================================
+   GRÁFICA DE CUMPLIMIENTO POR AUXILIAR (grafica-cumplimiento.js)
+   Barras horizontales: verde = a favor, ámbar = esperan respuesta,
+   pista gris = en contra. Línea vertical = meta (--meta, la pone JS).
+   ========================================================= */
+.pestanas-vista {
+  margin: 0 0 0.9rem;
+}
+.pestanas-vista button {
+  padding: 0.55rem 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pestanas-vista button.activo {
+  background: var(--primario);
+  color: #fff;
+}
+.grafica-leyenda {
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.punto-favor {
+  background: var(--graf-favor);
+}
+.punto-espera {
+  background: var(--graf-espera);
+}
+.grafica-leyenda-meta {
+  display: inline-block;
+  width: 0;
+  height: 0.85rem;
+  border-left: 2px dashed var(--texto);
+}
+.grafica-filas {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grafica-fila {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.5rem 0.35rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+}
+button.grafica-fila {
+  cursor: pointer;
+}
+button.grafica-fila:hover,
+button.grafica-fila:focus-visible {
+  background: var(--fondo-1);
+}
+.grafica-fila-texto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+.grafica-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.grafica-valor {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.grafica-estado {
+  font-weight: 700;
+}
+.grafica-estado.cumple {
+  color: var(--verde);
+}
+.grafica-estado.no-cumple {
+  color: var(--rojo);
+}
+/* La pista: 0 % a 100 %. Las partes van una al lado de la otra con 2px de
+   separación; la línea de la meta se dibuja encima. */
+.grafica-pista {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 0.7rem;
+  border-radius: 4px;
+  background: var(--fondo-1);
+  box-shadow: inset 0 0 0 1px var(--borde);
+}
+.grafica-favor,
+.grafica-espera {
+  height: 100%;
+  border-radius: 0;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.grafica-pista > :first-child {
+  border-radius: 4px 0 0 4px;
+}
+.grafica-favor {
+  background: var(--graf-favor);
+}
+.grafica-espera {
+  background: var(--graf-espera);
+}
+/* Si una parte llega al final (100 %), su punta derecha también es redonda */
+.grafica-pista > span:nth-last-child(2) {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+.grafica-meta {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--meta, 80%);
+  border-left: 2px dashed var(--texto);
+  opacity: 0.75;
+}
+.botones-reporte {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0.75rem;
+}
+
+/* =========================================================
+   REPORTE PARA IMPRIMIR / PDF (reporte-coordinador.js)
+   En pantalla no se ve. Al imprimir se esconde toda la app y solo
+   sale la hoja, siempre en colores claros (papel blanco).
+   ========================================================= */
+.reporte-imprimir {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body > :not(#reporte-imprimir) {
+    display: none !important;
+  }
+  body {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .reporte-imprimir {
+    --texto: #1f2937;
+    --texto-suave: #4b5563;
+    --fondo-1: #f3f4f6;
+    --borde: #d1d5db;
+    --verde: #047857;
+    --rojo: #b91c1c;
+    --graf-favor: #059669;
+    --graf-espera: #b45309;
+    display: block;
+    color: var(--texto);
+    background: #fff;
+    font-size: 11pt;
+  }
+  .reporte-cabecera h1 {
+    margin: 0.1rem 0 0.25rem;
+    font-size: 18pt;
+  }
+  .reporte-marca,
+  .reporte-datos {
+    margin: 0;
+    color: var(--texto-suave);
+    font-size: 9.5pt;
+  }
+  .reporte-numeros {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .reporte-numero {
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+  }
+  .reporte-numero strong {
+    font-size: 15pt;
+  }
+  .reporte-numero span {
+    color: var(--texto-suave);
+    font-size: 9pt;
+  }
+  .reporte-seccion h2 {
+    margin: 14px 0 8px;
+    font-size: 13pt;
+  }
+  .reporte-seccion .grafica-fila {
+    break-inside: avoid;
+    padding: 4px 0;
+  }
+  .reporte-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+  }
+  .reporte-tabla th,
+  .reporte-tabla td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--borde);
+    text-align: right;
+  }
+  .reporte-tabla th:first-child,
+  .reporte-tabla td:first-child {
+    text-align: left;
+  }
+  .reporte-tabla th {
+    color: var(--texto-suave);
+    font-weight: 600;
+  }
+  .reporte-tabla tr {
+    break-inside: avoid;
+  }
+  .reporte-tabla small {
+    color: var(--texto-suave);
+  }
+  .reporte-nota {
+    margin-top: 12px;
+    color: var(--texto-suave);
+    font-size: 8.5pt;
+  }
 }
