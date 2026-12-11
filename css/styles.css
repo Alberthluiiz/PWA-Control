@@ -2076,7 +2076,7 @@ body:not(.rol-coordinador) .nav-coordinador {
   display: none;
 }
 .nav-coordinador {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
 }
 /* "Corregir datos de la OT": se abre al tocar */
 .coord-correccion {
@@ -2378,7 +2378,7 @@ body:not(.rol-coordinador) .nav-coordinador {
 }
 .aux-acciones {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
   margin-top: 0.7rem;
 }
@@ -2678,4 +2678,393 @@ button.grafica-fila:focus-visible {
     color: var(--texto-suave);
     font-size: 8.5pt;
   }
+}
+
+.aux-celular {
+  display: block;
+  color: var(--texto-suave);
+}
+.aux-celular.sin-celular {
+  color: var(--amarillo);
+}
+
+/* =========================================================
+   INICIO DE SESIÓN (dialogo-sesion) · diseño 11/12/2026
+   Fondo con dos manchas de color, logo, tarjeta con sombra, campos
+   con ícono y botón para ver la contraseña. Usa las variables del
+   tema: se adapta solo a claro y oscuro.
+   ========================================================= */
+.login {
+  overflow-x: hidden;
+}
+.login-fondo {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 26rem at 110% -10%, color-mix(in srgb, var(--primario) 32%, transparent), transparent 65%),
+    radial-gradient(36rem 24rem at -20% 105%, color-mix(in srgb, var(--verde) 18%, transparent), transparent 65%);
+}
+.login-contenido {
+  z-index: 1;
+  gap: 1.1rem;
+  max-width: 26rem;
+  padding-top: 4.5rem;
+}
+.login-marca {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+}
+.login-logo {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.6rem;
+  border-radius: 1.4rem;
+  color: #fff;
+  background: linear-gradient(140deg, var(--primario), color-mix(in srgb, var(--primario) 55%, var(--primario-oscuro)));
+  box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--primario) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.login-logo svg {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.login .caratula-lema {
+  max-width: 21rem;
+  margin: 0.2rem auto 0;
+  font-size: 0.95rem;
+}
+.login-tarjeta {
+  padding: 1.4rem 1.25rem 1.15rem;
+  border: 1px solid var(--borde);
+  border-radius: 1.4rem;
+  background: color-mix(in srgb, var(--tarjeta) 92%, transparent);
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.45);
+  text-align: left;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.login-bienvenida {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+/* Campo con ícono a la izquierda (y botón del ojo a la derecha) */
+.campo-con-icono {
+  position: relative;
+  display: block;
+}
+.campo-con-icono .campo-icono {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--texto-suave);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.campo .campo-con-icono input {
+  padding: 0.85rem 0.9rem 0.85rem 2.6rem;
+  font-size: 1rem;
+}
+.campo .campo-con-icono input[name="contrasena"] {
+  padding-right: 3rem;
+}
+.campo-con-icono:focus-within .campo-icono {
+  color: var(--primario-texto);
+}
+.ver-contrasena {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--texto-suave);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.ver-contrasena:hover,
+.ver-contrasena:focus-visible {
+  color: var(--texto);
+  background: color-mix(in srgb, var(--texto) 8%, transparent);
+}
+.ver-contrasena svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.ver-contrasena .icono-ojo-cerrado,
+.ver-contrasena[aria-pressed="true"] .icono-ojo {
+  display: none;
+}
+.ver-contrasena[aria-pressed="true"] .icono-ojo-cerrado {
+  display: block;
+}
+.login-entrar {
+  position: relative;
+  margin-top: 0.3rem;
+  padding-block: 0.95rem;
+  font-size: 1.02rem;
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--primario) 80%, transparent);
+}
+.login-entrar:not(:disabled)::after {
+  content: " →";
+}
+.login-entrar:disabled {
+  opacity: 0.75;
+}
+.login-ayuda {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--borde);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+.login-ayuda svg {
+  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.1rem;
+}
+.login-garantias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.login-garantias li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--borde);
+  border-radius: 50rem;
+  background: color-mix(in srgb, var(--tarjeta) 80%, transparent);
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+.login-garantias svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--verde);
+}
+.login .caratula-creditos {
+  margin-top: 0.25rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login[open] .login-marca,
+  .login[open] .login-tarjeta,
+  .login[open] .login-garantias {
+    animation: login-entra 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .login[open] .login-tarjeta {
+    animation-delay: 0.06s;
+  }
+  .login[open] .login-garantias {
+    animation-delay: 0.12s;
+  }
+}
+@keyframes login-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* OR debajo del número de la OT (listas del auxiliar y del coordinador) */
+.ot-or {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Mensaje del coordinador en la campana del auxiliar */
+.aviso-item-mensaje {
+  border-left: 3px solid var(--primario);
+}
+.aviso-item-mensaje strong {
+  white-space: pre-line;
+  font-weight: 500;
+}
+.aviso-mensaje-titulo {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--primario-texto);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   NECESITAN MEJORAR (mejorar.js)
+   ========================================================= */
+.mejorar-mes {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+.mejorar-todos,
+.mejorar-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.mejorar-todos input,
+.mejorar-opcion input,
+.mejorar-item input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--primario);
+  flex-shrink: 0;
+}
+.lista-mejorar {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mejorar-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.9rem;
+  background: var(--fondo-1);
+  cursor: pointer;
+}
+.mejorar-item.elegido {
+  border-color: var(--primario);
+  box-shadow: inset 0 0 0 1px var(--primario);
+}
+.mejorar-item input {
+  margin-top: 0.15rem;
+}
+.mejorar-textos {
+  display: grid;
+  flex: 1;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.mejorar-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.mejorar-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mejorar-valor {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mejorar-textos small {
+  color: var(--texto-suave);
+}
+.mejorar-celular.sin-celular {
+  color: var(--amarillo) !important;
+}
+.mejorar-pista {
+  height: 0.5rem;
+}
+.chip-boton {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 50rem;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chip-boton:hover,
+.chip-boton:focus-visible {
+  border-color: var(--primario);
+  color: var(--primario-texto);
+}
+#mejorar-plantillas {
+  margin: 0.25rem 0 0.9rem;
+}
+.mejorar-vista {
+  margin: 0 0 0.9rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
+  background: color-mix(in srgb, #25d366 14%, var(--fondo-1));
+  border: 1px solid color-mix(in srgb, #25d366 30%, var(--borde));
+}
+.mejorar-vista-titulo {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.mejorar-vista p {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 0.88rem;
+}
+.lista-enviados {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.enviado-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.8rem;
+  background: var(--fondo-1);
+}
+.enviado-textos {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+/* Verde oficial de WhatsApp, con texto oscuro para que se lea bien */
+.boton-whatsapp {
+  flex-shrink: 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 50rem;
+  background: #25d366;
+  color: #062c16;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.boton-whatsapp.abierto {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #25d366;
+  color: var(--texto);
+}
+.boton-whatsapp.abierto::before {
+  content: "✓ ";
+}
+.enviado-sin-celular {
+  color: var(--amarillo);
 }

@@ -11,6 +11,7 @@
 -- Con la migración 20261211000004 (descuadre siempre con monto): 38 de 38.
 -- Con la migración 20261211000005 (avisos al coordinador): 43 de 43.
 -- Con la migración 20261211000006 (gestión de auxiliares): 45 de 45.
+-- Con la migración 20261211000008 (mensajes y celulares): 49 de 49 (y 4 de 4 en el bloque de abajo).
 -- =========================================================
 do $prueba$
 declare
@@ -112,7 +113,16 @@ declare
     array['44 Un coordinador NO puede quitar auxiliares llamando la función directo','cv_b','falla',
       $$select public.staff_remove_auxiliary(':cv_b',':av2','saltarse la app')$$],
     array['45 Un auxiliar NO puede reincorporarse ni crear cuentas por su cuenta','av1','falla',
-      $$select public.staff_register_auxiliary(':av1',gen_random_uuid(),'intruso','Intruso')$$]
+      $$select public.staff_register_auxiliary(':av1',gen_random_uuid(),'intruso','Intruso')$$],
+    -- Migración 008: mensajes del coordinador y celulares
+    array['46 Un auxiliar NO puede mandar mensajes de coordinador','av1','falla',
+      $$select public.send_coordinator_message(':av1','hola, soy yo')$$],
+    array['47 Un coordinador NO puede escribir a auxiliares de otro equipo','cv_b','falla',
+      $$select public.send_coordinator_message(':av1','mensaje ajeno')$$],
+    array['48 Un coordinador NO puede cambiar el celular de un auxiliar ajeno','cv_b','falla',
+      $$select public.set_auxiliary_phone(':av1','+593990000000')$$],
+    array['49 Un auxiliar NO escribe celulares directo en la tabla','av1','falla',
+      $$insert into public.auxiliary_contacts(auxiliary_id, phone) values (':av1','+593990000000')$$]
   ];
 begin
   insert into auth.users (id, instance_id, aud, role, email)
@@ -149,5 +159,37 @@ begin
   end loop;
   execute 'reset role';
   raise exception E'RESULTADO (todo se deshizo): % de % correctas%', total - fallos, total, resultado;
+end
+$prueba$;
+
+
+-- =========================================================
+-- Bloque extra (migración 008): lo que SÍ debe funcionar, con un
+-- coordinador activo y su auxiliar. También se deshace solo.
+-- =========================================================
+do $prueba$
+declare
+  cv uuid := gen_random_uuid(); av uuid := gen_random_uuid(); otro uuid := gen_random_uuid();
+  ok1 boolean; ok2 boolean; ok3 boolean; ok4 boolean;
+begin
+  insert into auth.users (id, instance_id, aud, role, email)
+  select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', e
+  from (values (cv,'cv8@prueba.invalid'),(av,'av8@prueba.invalid'),(otro,'av9@prueba.invalid')) v(u,e);
+  insert into public.profiles (id, username, full_name, role) values
+    (cv,'cv_prueba_8','Coordinador Prueba 8','cv'), (av,'av_prueba_8','Auxiliar Prueba 8','av'), (otro,'av_prueba_9','Auxiliar Prueba 9','av');
+  insert into public.coordinator_auxiliaries (coordinator_id, auxiliary_id) values (cv, av);
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', cv, 'role', 'authenticated')::text, true);
+  perform public.set_auxiliary_phone(av, '+593979238796');
+  perform public.send_coordinator_message(av, 'Hola, prueba de mensaje');
+  perform set_config('request.jwt.claims', json_build_object('sub', av, 'role', 'authenticated')::text, true);
+  select count(*) = 1 into ok1 from public.notifications where recipient_id = av and kind = 'mensaje';
+  select count(*) = 1 into ok2 from public.auxiliary_contacts where auxiliary_id = av;
+  perform set_config('request.jwt.claims', json_build_object('sub', otro, 'role', 'authenticated')::text, true);
+  select count(*) = 0 into ok3 from public.auxiliary_contacts;
+  select count(*) = 0 into ok4 from public.notifications where recipient_id = av;
+  execute 'reset role';
+  raise exception E'RESULTADO 008 (todo se deshizo): mensaje llega=% · ve su celular=% · otro AV no ve celulares=% · otro AV no ve el mensaje=%',
+    ok1, ok2, ok3, ok4;
 end
 $prueba$;

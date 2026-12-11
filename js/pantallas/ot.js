@@ -73,12 +73,13 @@ function itemOT(ot) {
   const abajo = crear("div", "fila-separada");
   const diferencia = ot.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante";
   abajo.append(
-    crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}${ot.nombreOR ? ` · OR: ${ot.nombreOR}` : ""}`),
+    crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}`),
     crear("strong", claseMonto[ot.estado], formatoDinero(ot.montoCentavos)),
   );
   const envio = etiquetaSync(ot);
   if (envio) arriba.appendChild(envio);
-  enlace.append(arriba, crear("p", "", ot.motivo), abajo);
+  // El OR que la dio, justo debajo del número de la OT
+  enlace.append(arriba, crear("small", "ot-or", `OR: ${ot.nombreOR || "No registrado"}`), crear("p", "", ot.motivo), abajo);
   li.appendChild(enlace);
   return li;
 }
@@ -276,11 +277,11 @@ async function mostrarDetalle([id]) {
 
   const lista = $("#detalle-datos");
   lista.innerHTML = "";
+  dato(lista, "OR que la dio", ot.nombreOR || "No registrado");
   dato(lista, "Fecha", formatearFecha(ot.fecha));
   dato(lista, "Estación", ot.estacion || "Sin turno");
   dato(lista, "Tipo", TIPOS_OT[ot.tipo] || ot.tipo);
   dato(lista, "Diferencia", ot.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante");
-  dato(lista, "OR que la dio", ot.nombreOR || "No registrado");
   dato(lista, "Origen", ot.origen === "api" ? "Recaudo (API)" : "Registro manual");
   if (ot.estado === "pendiente") {
     const dias = diasDesde(ot.fecha);

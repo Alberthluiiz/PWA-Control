@@ -6,11 +6,14 @@
    - Agregar: crear la cuenta de un auxiliar nuevo (la app genera la
      contraseña) o reincorporar a uno que no tiene coordinador.
    - Contraseña nueva (si la olvidó) y Quitar (queda desactivado).
+   - Celular (para mandarle mensajes por WhatsApp desde "Mejorar"):
+     lo guarda la función set_auxiliary_phone (solo de SUS auxiliares).
    Todo lo de cuentas lo hace la Edge Function "gestion-auxiliares": la
    clave de administrador nunca está en la app. El servidor revisa que el
    auxiliar sea de este coordinador.
    ========================================================= */
-import { cargarBandeja, turnosEntre, gestionarAuxiliares, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cargarBandeja, turnosEntre, gestionarAuxiliares, guardarCelular, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { normalizarCelular, mostrarCelular } from "../utilidades/celular.js";
 import { cumplimientoMes } from "../servicios/cumplimiento.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
@@ -48,17 +51,24 @@ function iniciales(nombre) {
 }
 
 /* ---------- 1. Traer y pintar ---------- */
+// Mis auxiliares de HOY con su cumplimiento del mes actual (misma fórmula
+// del tablero). También lo usa pantallas/mejorar.js.
+//   → [{ perfil: { id, full_name, username, celular, ... }, r: cumplimientoMes(...) }]
+export async function cumplimientoMesActual() {
+  const [bandeja, turnos] = await Promise.all([cargarBandeja(usuarioActivo().id), turnosEntre(...rangoMesActual())]);
+  return bandeja.perfiles.map((perfil) => {
+    const deEste = turnos.filter((t) => t.auxiliary_id === perfil.id);
+    const ots = deEste.flatMap((t) =>
+      (t.work_orders || []).filter((o) => o.state === "activo").map((o) => ({ turnoId: t.id, estado: ESTADO_OT[o.status] || "pendiente" })),
+    );
+    return { perfil, r: cumplimientoMes(deEste.map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" })), ots) };
+  });
+}
+
 export async function pintarAuxiliares() {
   const error = $("#aux-error");
   try {
-    const [bandeja, turnos] = await Promise.all([cargarBandeja(usuarioActivo().id), turnosEntre(...rangoMesActual())]);
-    auxiliares = bandeja.perfiles.map((perfil) => {
-      const deEste = turnos.filter((t) => t.auxiliary_id === perfil.id);
-      const ots = deEste.flatMap((t) =>
-        (t.work_orders || []).filter((o) => o.state === "activo").map((o) => ({ turnoId: t.id, estado: ESTADO_OT[o.status] || "pendiente" })),
-      );
-      return { perfil, r: cumplimientoMes(deEste.map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" })), ots) };
-    });
+    auxiliares = await cumplimientoMesActual();
     cargado = true;
     error.hidden = true;
   } catch (e) {
@@ -99,6 +109,7 @@ function pintarLista() {
     textos.append(
       crear("strong", "", perfil.full_name),
       crear("small", "", `@${perfil.username}${perfil.desde ? ` · desde ${formatearFecha(perfil.desde)}` : ""}`),
+      crear("small", `aux-celular${perfil.celular ? "" : " sin-celular"}`, perfil.celular ? `Cel. ${mostrarCelular(perfil.celular)}` : "Sin celular registrado"),
     );
     const porcentaje = r.sinRegistros
       ? crear("span", "aux-porcentaje", "—")
@@ -116,6 +127,7 @@ function pintarLista() {
     };
     acciones.append(
       boton("Ver OT", "ver"),
+      boton(perfil.celular ? "Cambiar celular" : "Agregar celular", "celular"),
       boton("Contraseña nueva", "contrasena"),
       boton("Quitar", "quitar", "boton-secundario boton-peligro"),
     );
@@ -164,6 +176,30 @@ $("#aux-lista").addEventListener("click", async (evento) => {
 
   if (boton.dataset.accion === "ver") {
     document.dispatchEvent(new CustomEvent("ver-ot-de", { detail: perfil.id }));
+    return;
+  }
+
+  if (boton.dataset.accion === "celular") {
+    const texto = await pedirTexto(
+      `Celular de ${perfil.full_name} para enviarle mensajes por WhatsApp. Déjalo vacío para quitarlo.`,
+      { titulo: "Celular del auxiliar", etiqueta: "Celular", valor: mostrarCelular(perfil.celular).replace(/\s/g, ""), aceptar: "Guardar", inputmode: "tel" },
+    );
+    if (texto === null) return;
+    const celular = normalizarCelular(texto);
+    if (celular === null) {
+      avisar("Escríbelo así: 0991234567 (10 números).", { titulo: "Celular no válido", tipo: "alerta" });
+      return;
+    }
+    boton.disabled = true;
+    try {
+      await guardarCelular(perfil.id, celular);
+      mostrarMensaje(celular ? "Celular guardado" : "Celular quitado");
+      await pintarAuxiliares();
+    } catch (e) {
+      avisar(mensajeDe(e), { titulo: "No se pudo guardar", tipo: "error" });
+    } finally {
+      boton.disabled = false;
+    }
     return;
   }
 

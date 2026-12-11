@@ -29,16 +29,21 @@ export const turnoDeOT = (ot) => (ot?.shifts?.state === "activo" ? ot.shifts : n
 //   ots: todas las pendientes + las LIMITE_REVISADAS revisadas más recientes
 //   revisadasLimitadas: true si hay más revisadas que no se trajeron
 export async function cargarBandeja(miId) {
-  const [todos, asignados, pendientes, revisadas, estaciones] = await Promise.all([
+  const [todos, asignados, pendientes, revisadas, estaciones, contactos] = await Promise.all([
     leer("profiles", `select=id,full_name,username,role,active&role=eq.av&id=neq.${miId}&order=full_name`),
     // Mis auxiliares HOY (uno quitado hoy deja de estar en la lista al momento)
     leer("coordinator_auxiliaries", `select=auxiliary_id,valid_from&coordinator_id=eq.${miId}&valid_to=is.null`),
     leer("work_orders", `${OT_CON_TURNO}&state=eq.activo&status=eq.pendiente&order=ot_date.desc,created_at.desc&limit=1000`),
     leer("work_orders", `${OT_CON_TURNO}&state=eq.activo&status=neq.pendiente&order=reviewed_at.desc.nullslast,ot_date.desc&limit=${LIMITE_REVISADAS + 1}`),
     leer("stations", "select=code,name"),
+    // Celulares de mis auxiliares (RLS: solo los míos). Si falla, sigue sin ellos.
+    leer("auxiliary_contacts", "select=auxiliary_id,phone").catch(() => []),
   ]);
   const desde = new Map(asignados.map((a) => [a.auxiliary_id, a.valid_from]));
-  const perfiles = todos.filter((p) => desde.has(p.id)).map((p) => ({ ...p, desde: desde.get(p.id) }));
+  const celular = new Map(contactos.map((c) => [c.auxiliary_id, c.phone]));
+  const perfiles = todos
+    .filter((p) => desde.has(p.id))
+    .map((p) => ({ ...p, desde: desde.get(p.id), celular: celular.get(p.id) || "" }));
   const revisadasLimitadas = revisadas.length > LIMITE_REVISADAS;
   const ots = [...pendientes, ...revisadas.slice(0, LIMITE_REVISADAS)].sort(
     (a, b) => b.ot_date.localeCompare(a.ot_date) || String(b.created_at).localeCompare(String(a.created_at)),
@@ -89,6 +94,15 @@ export function revisarOT(ot, estado, comentario, correcciones = {}) {
     p_corrections: correcciones,
   });
 }
+
+// Celular de UN auxiliar a mi cargo, en formato internacional (+593...).
+// celular vacío = quitarlo. El servidor revisa que sea MI auxiliar.
+export const guardarCelular = (auxiliarId, celular) =>
+  rpc("set_auxiliary_phone", { p_aux: auxiliarId, p_phone: celular || "" });
+
+// Mensaje del coordinador: llega como aviso a la campana del auxiliar
+export const enviarMensaje = (auxiliarId, texto) =>
+  rpc("send_coordinator_message", { p_aux: auxiliarId, p_message: texto });
 
 // Gestión de auxiliares (Edge Function "gestion-auxiliares"): crear cuenta,
 // contraseña nueva, quitar (queda desactivado), reincorporar y ver los

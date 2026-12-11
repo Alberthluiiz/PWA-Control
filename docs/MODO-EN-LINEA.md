@@ -92,6 +92,18 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   coordinador activo sobre **sus** auxiliares. La contraseña la genera el servidor, se
   muestra **una vez** y no se guarda. Quitar = cerrar la asignación + desactivar y bloquear
   la cuenta (sus datos se conservan). Todo queda en la auditoría (`entity = 'account'`).
+- **Necesitan mejorar + mensajes** (migración `20261211000008`, `js/pantallas/mejorar.js`):
+  sección "Mejorar" del coordinador con sus auxiliares bajo la meta del mes. Elige a quién,
+  escribe un mensaje (hay ideas listas) y se agrega el porcentaje actual de cada uno. Llega
+  como aviso a la app del auxiliar (se le abre una ventana al instante) con
+  `send_coordinator_message` (solo a SUS auxiliares, máximo 10 por hora a cada uno).
+  **WhatsApp:** botón por auxiliar que abre WhatsApp con el chat y el texto listo (enlace
+  `wa.me`); el coordinador toca Enviar. No hay envío automático: necesitaría la API de
+  WhatsApp Business de Meta (cuenta de empresa, plantillas aprobadas y costo por mensaje).
+- **Celular de cada auxiliar**: tabla `auxiliary_contacts`, solo la ven el auxiliar y su
+  coordinador; la escribe el coordinador desde "Auxiliares" (`set_auxiliary_phone`). La
+  auditoría guarda solo los 3 últimos dígitos.
+- **Inicio de sesión** con nuevo diseño: logo, íconos, ver/ocultar contraseña y botón de tema.
 - **Nombre del OR** (migración `20261211000007`): cada OT guarda el nombre del Operador de
   Recaudo que la entregó (`work_orders.operator_name`). Es obligatorio en la app al registrar
   o editar una OT (también en "¿Te dieron una OT?" del turno), con sugerencias de los nombres

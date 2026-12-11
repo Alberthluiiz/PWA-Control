@@ -96,10 +96,21 @@ export function abrirEntrar() {
     : "Inicia sesión con el usuario y la contraseña que te entregaron.";
   if (perfil) formSesion.elements.usuario.value = perfil.usuario || "";
   formSesion.elements.contrasena.value = "";
+  formSesion.elements.contrasena.type = "password"; // siempre empieza oculta
+  $("#ver-contrasena").setAttribute("aria-pressed", "false");
   mostrarError("");
   if (!dialogoSesion.open) dialogoSesion.showModal();
   (perfil ? formSesion.elements.contrasena : formSesion.elements.usuario).focus();
 }
+
+// Ojo de la contraseña: mostrarla u ocultarla
+$("#ver-contrasena").addEventListener("click", (evento) => {
+  const boton = evento.currentTarget;
+  const ver = boton.getAttribute("aria-pressed") !== "true";
+  formSesion.elements.contrasena.type = ver ? "text" : "password";
+  boton.setAttribute("aria-pressed", String(ver));
+  boton.setAttribute("aria-label", ver ? "Ocultar contraseña" : "Mostrar contraseña");
+});
 
 // Esc / "atrás" no cierra el inicio de sesión (salvo "Seguir sin conexión")
 dialogoSesion.addEventListener("cancel", (evento) => evento.preventDefault());
@@ -134,6 +145,7 @@ formSesion.addEventListener("submit", async (evento) => {
     dialogoSesion.close();
     await mostrarUsuario();
     ofrecerSubida(); // ¿hay registros de la versión local para subir?
+    mostrarMensajesNuevos(); // ¿le escribió su coordinador mientras no estaba?
   } catch (error) {
     mostrarError(
       error.tipo === "sin-conexion"
@@ -188,6 +200,31 @@ async function pintarEstado() {
 }
 
 document.addEventListener("sync-estado", pintarEstado);
+
+// Mensaje nuevo del coordinador (pantallas/mejorar.js): al auxiliar se le
+// abre una ventana con el texto apenas llega (en vivo o al abrir la app).
+// Se muestra una sola vez: al tocar "Entendido" queda leído.
+let mostrandoMensajes = false;
+async function mostrarMensajesNuevos() {
+  const perfil = usuarioActivo();
+  if (mostrandoMensajes || !perfil || esCoordinador(perfil) || dialogoSesion.open) return;
+  const nuevos = enLinea
+    .avisos()
+    .filter((a) => a.tipo === "mensaje" && !a.leido)
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))
+    .slice(-3); // si se juntaron muchos, los 3 más recientes (el resto queda en la campana)
+  if (!nuevos.length) return;
+  mostrandoMensajes = true;
+  try {
+    for (const a of nuevos) {
+      await avisar(a.mensaje, { titulo: `Mensaje de ${a.actor || "tu coordinador"}`, tipo: "info", aceptar: "Entendido" });
+    }
+    if (navigator.onLine !== false) await enLinea.marcarAvisosLeidos(nuevos.map((a) => a.id)).catch(() => {});
+  } finally {
+    mostrandoMensajes = false;
+  }
+}
+document.addEventListener("datos-actualizados", () => mostrarMensajesNuevos());
 window.addEventListener("online", pintarEstado);
 // El coordinador no usa las vistas del auxiliar: siempre vuelve a su panel
 window.addEventListener("hashchange", () => {
@@ -285,6 +322,12 @@ async function pintarAvisos() {
     boton.dataset.ir = coordinador
       ? (a.otId ? `#coord/${encodeURIComponent(a.otId)}` : "#coord/cumplimiento")
       : (a.otId ? `#ot/${encodeURIComponent(a.otId)}` : "");
+    if (a.tipo === "mensaje") {
+      // Mensaje escrito por el coordinador: con su título y saltos de línea
+      boton.classList.add("aviso-item-mensaje");
+      boton.append(crear("span", "aviso-mensaje-titulo", "Mensaje de tu coordinador"));
+      if (!coordinador) boton.dataset.ir = "#inicio";
+    }
     boton.append(crear("strong", "", a.mensaje), crear("small", "", `${fechaHora(a.fecha)}${a.actor ? ` · ${a.actor}` : ""}`));
     li.appendChild(boton);
     listaAvisos.appendChild(li);

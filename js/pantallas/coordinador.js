@@ -7,6 +7,7 @@
      #coord/<id>   → una OT: datos, turno ligado, historial y revisión
 
      #coord/cumplimiento → cumplimiento del mes por auxiliar (meta 80 %)
+     #coord/mejorar      → quienes están bajo la meta + mensaje (mejorar.js)
      #coord/auxiliares   → mis auxiliares: lista, agregar, contraseña, quitar
                            (pantallas/auxiliares.js)
    ========================================================= */
@@ -25,6 +26,7 @@ import { confirmar } from "../utilidades/dialogos.js";
 import { pintarAuxiliares, textoBuscable } from "./auxiliares.js";
 import { graficaCumplimiento } from "./grafica-cumplimiento.js";
 import { imprimirReporte } from "./reporte-coordinador.js";
+import { pintarMejorar } from "./mejorar.js";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#form-revision");
@@ -107,7 +109,7 @@ function itemOT(ot) {
     crear("small", "", `${formatearFecha(ot.ot_date)} · ${turno ? nombreEstacion(turno.station_code) : "Sin turno"} · ${ot.difference_type === "sobrante" ? "Sobrante" : "Faltante"}${espera}`),
     crear("strong", claseMonto[estado], formatoDinero(ot.amount_cents)),
   );
-  enlace.append(arriba, crear("p", "", ot.reason), abajo);
+  enlace.append(arriba, crear("small", "ot-or", `OR: ${ot.operator_name || "No registrado"}`), crear("p", "", ot.reason), abajo);
   li.appendChild(enlace);
   return li;
 }
@@ -225,10 +227,10 @@ async function pintarDetalle(id) {
   const lista = $("#coord-datos");
   lista.innerHTML = "";
   dato(lista, "Auxiliar", nombreAuxiliar(ot.auxiliary_id));
+  dato(lista, "OR que la dio", ot.operator_name || "No registrado");
   dato(lista, "Fecha", formatearFecha(ot.ot_date));
   dato(lista, "Tipo", TIPOS_OT[ot.incident_type] || ot.incident_type);
   dato(lista, "Diferencia", ot.difference_type === "sobrante" ? "Sobrante (no se descuenta)" : "Faltante");
-  dato(lista, "OR que la dio", ot.operator_name || "No registrado");
   const turno = turnoDeOT(ot);
   if (turno) {
     const resultado = turno.result === "cuadrada" ? "Cuadrada" : `Descuadre ${turno.difference_type || ""} ${turno.amount_cents ? formatoDinero(turno.amount_cents) : ""}`.trim();
@@ -508,12 +510,14 @@ async function mostrar([id]) {
   }
   const esCumplimiento = id === "cumplimiento";
   const esAuxiliares = id === "auxiliares";
+  const esMejorar = id === "mejorar";
   $("#coord-bandeja").hidden = Boolean(id);
   $("#coord-cumplimiento").hidden = !esCumplimiento;
   $("#coord-auxiliares").hidden = !esAuxiliares;
-  $("#coord-detalle").hidden = !id || esCumplimiento || esAuxiliares;
+  $("#coord-mejorar").hidden = !esMejorar;
+  $("#coord-detalle").hidden = !id || esCumplimiento || esAuxiliares || esMejorar;
   // Barra de abajo: marcar la sección (el detalle de una OT es de "Revisión")
-  const seccion = esCumplimiento ? "cumplimiento" : esAuxiliares ? "auxiliares" : "bandeja";
+  const seccion = esCumplimiento ? "cumplimiento" : esAuxiliares ? "auxiliares" : esMejorar ? "mejorar" : "bandeja";
   document.querySelectorAll(".nav-coordinador [data-coord]").forEach((enlace) => {
     const activo = enlace.dataset.coord === seccion;
     enlace.classList.toggle("activo", activo);
@@ -526,6 +530,9 @@ async function mostrar([id]) {
   } else if (esAuxiliares) {
     document.querySelector("#titulo-vista").textContent = "Auxiliares";
     await pintarAuxiliares();
+  } else if (esMejorar) {
+    document.querySelector("#titulo-vista").textContent = "Mejorar";
+    await pintarMejorar();
   } else if (id) {
     await pintarDetalle(decodeURIComponent(id));
   } else {
