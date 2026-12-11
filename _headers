@@ -40,3 +40,7 @@
 # actualizaciones lleguen apenas se publican.
 /sw.js
   Cache-Control: no-cache
+
+# El manifest con su tipo correcto (si no, Netlify lo manda como archivo binario)
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
