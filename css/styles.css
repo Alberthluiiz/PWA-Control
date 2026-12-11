@@ -2063,3 +2063,26 @@ button.aviso-item {
   background: rgba(248, 113, 113, 0.15);
   color: var(--rojo);
 }
+
+/* Panel del coordinador: sin la barra inferior del auxiliar */
+.rol-coordinador .nav-inferior {
+  display: none;
+}
+body.rol-coordinador {
+  padding-bottom: 2rem;
+}
+/* "Corregir datos de la OT": se abre al tocar */
+.coord-correccion {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed var(--borde);
+  border-radius: 0.75rem;
+}
+.coord-correccion summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primario-texto);
+}
+.coord-correccion[open] summary {
+  margin-bottom: 0.6rem;
+}

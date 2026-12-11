@@ -17,6 +17,7 @@ import { borrarFoto } from "../datos/fotos.js";
 import { usarPerfilEnLinea, usuarioActivo } from "../servicios/usuarios.js";
 import { pintarAvatar } from "../utilidades/avatar.js";
 import { refrescar, ir } from "./navegacion.js";
+import "./coordinador.js"; // registra la vista #coord (panel del coordinador)
 
 const $ = (selector) => document.querySelector(selector);
 const dialogoSesion = $("#dialogo-sesion");
@@ -31,12 +32,17 @@ const dialogoAvisos = $("#dialogo-avisos");
 const dialogoPerfil = $("#dialogo-perfil");
 
 const ROLES = { av: "Auxiliar de venta", cv: "Coordinador", admin: "Administrador" };
+// av → registra turnos y OT · cv y admin → revisan OT (panel #coord)
+const esCoordinador = (perfil) => perfil && perfil.rol !== "av";
 const REFRESCAR_CADA_MS = 2 * 60 * 1000;
+
+// En línea los datos NO quedan solo en el celular: el pie lo dice bien
+$("#texto-privacidad").textContent = "Datos protegidos: solo tú y tu coordinador los ven";
 
 /* ---------- La persona de la sesión ---------- */
 function activarPerfil() {
   const p = enLinea.perfil();
-  const valido = Boolean(p && p.active && p.role === "av");
+  const valido = Boolean(p && p.active && ROLES[p.role]);
   usarPerfilEnLinea(
     valido
       ? { id: p.id, nombre: p.full_name, foto: "", creado: String(p.created_at || "").slice(0, 10), usuario: p.username, rol: p.role }
@@ -100,9 +106,7 @@ formSesion.addEventListener("submit", async (evento) => {
     const p = enLinea.perfil();
     if (!p) return await rechazarCuenta("Tu cuenta no tiene perfil. Avisa al administrador.");
     if (!p.active) return await rechazarCuenta("Tu cuenta está desactivada. Habla con tu coordinador.");
-    if (p.role !== "av") {
-      return await rechazarCuenta(`Esta cuenta es de ${ROLES[p.role] || p.role}. El panel del coordinador todavía está en preparación.`);
-    }
+    if (!ROLES[p.role]) return await rechazarCuenta("Tu cuenta no tiene un rol válido. Avisa al administrador.");
     activarPerfil();
     dialogoSesion.close();
     await mostrarUsuario();
@@ -124,8 +128,12 @@ export function mostrarUsuario() {
   pintarAvatar($("#avatar-encabezado"), perfil?.nombre || "", "");
   $("#nombre-encabezado").textContent = perfil ? perfil.nombre.split(" ")[0] : "";
   $("#boton-perfil").setAttribute("aria-label", perfil ? `Perfil de ${perfil.nombre}` : "Perfil");
+  const coordinador = esCoordinador(perfil);
   estadoSync.hidden = !perfil;
-  botonAvisos.hidden = !perfil;
+  botonAvisos.hidden = !perfil || coordinador; // los avisos son para el auxiliar
+  // El coordinador tiene su propio panel: sin la barra de abajo del auxiliar
+  document.body.classList.toggle("rol-coordinador", Boolean(coordinador));
+  if (coordinador && !location.hash.startsWith("#coord")) history.replaceState(null, "", "#coord");
   pintarEstado();
   document.dispatchEvent(new Event("cambio-usuario"));
   return refrescar();
@@ -157,12 +165,17 @@ async function pintarEstado() {
 
 document.addEventListener("sync-estado", pintarEstado);
 window.addEventListener("online", pintarEstado);
+// El coordinador no usa las vistas del auxiliar: siempre vuelve a su panel
+window.addEventListener("hashchange", () => {
+  if (esCoordinador(usuarioActivo()) && !location.hash.startsWith("#coord")) location.hash = "#coord";
+});
 window.addEventListener("offline", pintarEstado);
 
 // Llegaron datos nuevos del servidor: volver a dibujar la vista, salvo
 // que la persona esté llenando el formulario de una OT
 document.addEventListener("datos-actualizados", () => {
-  if (!usuarioActivo() || /^#ot\/(nueva|editar)/.test(location.hash)) return;
+  // (el panel del coordinador trae sus datos por su cuenta)
+  if (!usuarioActivo() || /^#(ot\/(nueva|editar)|coord)/.test(location.hash)) return;
   refrescar();
   if (dialogoAvisos.open) pintarAvisos();
 });
@@ -307,6 +320,8 @@ function abrirPerfil() {
   $("#editar-perfil").hidden = true;
   $("#eliminar-perfil").hidden = true;
   $("#guardar-copia").closest("section").hidden = true;
+  // Los recordatorios de "registrar mi turno" son del auxiliar
+  $('[data-recordatorio="turno"]').closest("section").hidden = esCoordinador(perfil);
   dialogoPerfil.showModal();
 }
 $("#boton-perfil").addEventListener("click", abrirPerfil);

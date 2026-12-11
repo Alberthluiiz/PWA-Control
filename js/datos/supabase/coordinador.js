@@ -1,0 +1,53 @@
+/* =========================================================
+   DATOS DEL COORDINADOR (Supabase, siempre en línea)
+   =========================================================
+   El coordinador revisa OT de SUS auxiliares. La base de datos solo le
+   deja ver a los auxiliares que tiene asignados (políticas RLS) y solo
+   puede cambiar una OT con la función review_work_order, que revisa la
+   versión (si el auxiliar la cambió mientras tanto, avisa) y le manda
+   la notificación al auxiliar.
+
+   Revisar necesita internet: la respuesta tiene que quedar en el
+   servidor al momento para que el auxiliar la vea.
+   ========================================================= */
+import { leer, rpc } from "./cliente.js";
+
+export const ESTADO_OT = { pendiente: "pendiente", validada: "valida", no_validada: "no-valida" };
+
+// Todo lo de la bandeja: auxiliares a cargo, sus OT activas, turnos y estaciones
+export async function cargarBandeja(miId) {
+  const [perfiles, ots, estaciones, turnos] = await Promise.all([
+    leer("profiles", `select=id,full_name,username,role,active&role=eq.av&id=neq.${miId}&order=full_name`),
+    leer("work_orders", "select=*&state=eq.activo&order=ot_date.desc,created_at.desc&limit=1000"),
+    leer("stations", "select=code,name"),
+    leer("shifts", "select=id,shift_date,station_code,shift_type,result,difference_type,amount_cents,observation&state=eq.activo&order=shift_date.desc&limit=2000"),
+  ]);
+  return { perfiles, ots, estaciones, turnos };
+}
+
+// Historial de UNA OT (lo más viejo primero)
+export function historialDeOT(otId) {
+  return leer(
+    "audit_log",
+    `select=action,old_status,new_status,comment,actor_id,changes,created_at&entity=eq.work_order&entity_id=eq.${otId}&order=id`,
+  );
+}
+
+// Una sola OT fresca (para revisar con la versión actual)
+export async function leerOT(otId) {
+  const filas = await leer("work_orders", `select=*&id=eq.${otId}`);
+  return filas[0] || null;
+}
+
+// estado: "validada" | "no_validada" | "pendiente"
+// comentario: texto (null = no cambiar el comentario anterior)
+// correcciones: { amount_cents, difference_type, ... } o {}
+export function revisarOT(ot, estado, comentario, correcciones = {}) {
+  return rpc("review_work_order", {
+    p_id: ot.id,
+    p_status: estado,
+    p_comment: comentario,
+    p_expected_version: ot.version,
+    p_corrections: correcciones,
+  });
+}

@@ -1,0 +1,299 @@
+/* =========================================================
+   PANEL DEL COORDINADOR: revisar las OT de sus auxiliares
+   =========================================================
+   Solo en el modo en línea, con una cuenta de coordinador. Lo carga
+   pantallas/sesion.js.
+     #coord        → bandeja: OT por revisar, filtro por auxiliar y estado
+     #coord/<id>   → una OT: datos, turno ligado, historial y revisión
+
+   Lo que NO hace todavía (falta definir la fórmula de cumplimiento):
+   el tablero de cumplimiento del 80 % por auxiliar.
+   ========================================================= */
+import { registrarVista, ir, refrescar } from "./navegacion.js";
+import { cargarBandeja, leerOT, historialDeOT, revisarOT, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { ESTADOS_OT, TIPOS_OT } from "../servicios/ot.js";
+import { usuarioActivo } from "../servicios/usuarios.js";
+import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
+import { formatearFecha, diasDesde } from "../utilidades/fechas.js";
+
+const $ = (selector) => document.querySelector(selector);
+const form = $("#form-revision");
+
+function crear(etiqueta, clase, texto) {
+  const elemento = document.createElement(etiqueta);
+  if (clase) elemento.className = clase;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+const claseMonto = { pendiente: "amarillo", valida: "verde", "no-valida": "rojo" };
+const fechaHora = (iso) => new Date(iso).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" });
+
+// Lo último que se trajo del servidor (se vuelve a traer al entrar a la bandeja)
+let bandeja = null;
+let filtro = "pendiente";
+let auxiliarElegido = "";
+let otAbierta = null; // la fila de Supabase que se está revisando
+
+const nombreAuxiliar = (id) => bandeja?.perfiles.find((p) => p.id === id)?.full_name || "Auxiliar";
+const nombreEstacion = (codigo) => bandeja?.estaciones.find((e) => e.code === codigo)?.name || codigo;
+const estadoApp = (ot) => ESTADO_OT[ot.status] || "pendiente";
+
+function mostrarError(caja, error) {
+  caja.textContent = error
+    ? error.tipo === "sin-conexion"
+      ? "Sin conexión. Para revisar OT necesitas internet."
+      : error.message
+    : "";
+  caja.hidden = !error;
+}
+
+/* =================== 1. BANDEJA =================== */
+async function traerBandeja() {
+  try {
+    bandeja = await cargarBandeja(usuarioActivo().id);
+    mostrarError($("#coord-error"), null);
+  } catch (error) {
+    mostrarError($("#coord-error"), error);
+  }
+}
+
+function pintarSelectorAuxiliares() {
+  const selector = $("#coord-auxiliar");
+  selector.length = 1; // deja "Todos mis auxiliares"
+  for (const p of bandeja?.perfiles || []) {
+    const pendientes = bandeja.ots.filter((ot) => ot.auxiliary_id === p.id && ot.status === "pendiente").length;
+    selector.appendChild(new Option(`${p.full_name}${pendientes ? ` (${pendientes})` : ""}`, p.id));
+  }
+  selector.value = auxiliarElegido;
+}
+
+function pintarResumen(ots) {
+  const caja = $("#coord-resumen");
+  caja.innerHTML = "";
+  Object.entries(ESTADOS_OT).forEach(([estado, info]) => {
+    const deEste = ots.filter((ot) => estadoApp(ot) === estado);
+    const suma = deEste.reduce((s, ot) => s + ot.amount_cents, 0);
+    const tarjeta = crear("div", "resumen-caja");
+    tarjeta.append(
+      crear("span", "", estado === "pendiente" ? "Por revisar" : `${info.texto}s`),
+      crear("strong", claseMonto[estado], deEste.length),
+      crear("span", "", formatoDinero(suma)),
+    );
+    caja.appendChild(tarjeta);
+  });
+}
+
+function itemOT(ot) {
+  const estado = estadoApp(ot);
+  const li = document.createElement("li");
+  const enlace = crear("a", `item-ot item-ot-${ESTADOS_OT[estado].clase}`);
+  enlace.href = `#coord/${encodeURIComponent(ot.id)}`;
+  const arriba = crear("div", "fila-separada");
+  arriba.append(crear("strong", "", `${ot.number} · ${nombreAuxiliar(ot.auxiliary_id)}`), crear("span", `etiqueta etiqueta-${ESTADOS_OT[estado].clase}`, ESTADOS_OT[estado].texto));
+  const turno = bandeja.turnos.find((t) => t.id === ot.shift_id);
+  const espera = estado === "pendiente" ? ` · espera ${diasDesde(ot.ot_date)} d` : "";
+  const abajo = crear("div", "fila-separada");
+  abajo.append(
+    crear("small", "", `${formatearFecha(ot.ot_date)} · ${turno ? nombreEstacion(turno.station_code) : "Sin turno"} · ${ot.difference_type === "sobrante" ? "Sobrante" : "Faltante"}${espera}`),
+    crear("strong", claseMonto[estado], formatoDinero(ot.amount_cents)),
+  );
+  enlace.append(arriba, crear("p", "", ot.reason), abajo);
+  li.appendChild(enlace);
+  return li;
+}
+
+function pintarBandeja() {
+  pintarSelectorAuxiliares();
+  const delAuxiliar = (bandeja?.ots || []).filter((ot) => !auxiliarElegido || ot.auxiliary_id === auxiliarElegido);
+  pintarResumen(delAuxiliar);
+  document.querySelectorAll("#coord-filtros .filtro").forEach((b) => b.classList.toggle("activo", b.dataset.filtro === filtro));
+  // Por revisar: las más antiguas primero (las que más esperan)
+  let visibles = delAuxiliar.filter((ot) => filtro === "todas" || estadoApp(ot) === filtro);
+  if (filtro === "pendiente") visibles = [...visibles].reverse();
+  const lista = $("#coord-lista");
+  lista.innerHTML = "";
+  if (!bandeja) return;
+  if (!bandeja.perfiles.length) {
+    lista.appendChild(crear("li", "historial-vacio", "Todavía no tienes auxiliares asignados. Pídelo al administrador."));
+    return;
+  }
+  if (!visibles.length) {
+    lista.appendChild(crear("li", "historial-vacio", filtro === "pendiente" ? "No hay OT por revisar. ¡Al día!" : "No hay OT en este grupo."));
+    return;
+  }
+  visibles.forEach((ot) => lista.appendChild(itemOT(ot)));
+}
+
+$("#coord-filtros").addEventListener("click", (evento) => {
+  const boton = evento.target.closest(".filtro");
+  if (!boton) return;
+  filtro = boton.dataset.filtro;
+  pintarBandeja();
+});
+$("#coord-auxiliar").addEventListener("change", (evento) => {
+  auxiliarElegido = evento.target.value;
+  pintarBandeja();
+});
+$("#coord-actualizar").addEventListener("click", async (evento) => {
+  evento.currentTarget.disabled = true;
+  await traerBandeja();
+  pintarBandeja();
+  evento.currentTarget.disabled = false;
+});
+
+/* =================== 2. REVISAR UNA OT =================== */
+function dato(lista, titulo, valor) {
+  const caja = document.createElement("div");
+  caja.append(crear("dt", "", titulo), crear("dd", "", valor));
+  lista.appendChild(caja);
+}
+
+const TEXTO_ACCION = {
+  creado: "Registrada por el auxiliar",
+  editado: "Editada por el auxiliar",
+  corregida: "Corregida por el coordinador",
+  validada: "Validada",
+  no_validada: "No validada",
+  pendiente: "Volvió a revisión",
+  comentario: "Observación del coordinador",
+  anulado: "Anulada",
+};
+
+async function pintarDetalle(id) {
+  const errorCaja = $("#error-revision");
+  mostrarError(errorCaja, null);
+  let historial = [];
+  try {
+    if (!bandeja) await traerBandeja();
+    [otAbierta, historial] = await Promise.all([leerOT(id), historialDeOT(id)]);
+  } catch (error) {
+    mostrarError(errorCaja, error);
+  }
+  if (!otAbierta) {
+    if (!errorCaja.hidden) return; // sin internet: se ve el mensaje
+    ir("#coord");
+    return;
+  }
+  const ot = otAbierta;
+  const estado = estadoApp(ot);
+  document.querySelector("#titulo-vista").textContent = ot.number;
+  $("#coord-estado").className = `etiqueta etiqueta-${ESTADOS_OT[estado].clase}`;
+  $("#coord-estado").textContent = ESTADOS_OT[estado].texto + (ot.corrected ? " · Corregida" : "");
+  $("#coord-monto").className = `monto-grande ${claseMonto[estado]}`;
+  $("#coord-monto").textContent = formatoDinero(ot.amount_cents);
+  $("#coord-motivo").textContent = ot.reason;
+
+  const lista = $("#coord-datos");
+  lista.innerHTML = "";
+  dato(lista, "Auxiliar", nombreAuxiliar(ot.auxiliary_id));
+  dato(lista, "Fecha", formatearFecha(ot.ot_date));
+  dato(lista, "Tipo", TIPOS_OT[ot.incident_type] || ot.incident_type);
+  dato(lista, "Diferencia", ot.difference_type === "sobrante" ? "Sobrante (no se descuenta)" : "Faltante");
+  const turno = bandeja?.turnos.find((t) => t.id === ot.shift_id);
+  if (turno) {
+    const resultado = turno.result === "cuadrada" ? "Cuadrada" : `Descuadre ${turno.difference_type || ""} ${turno.amount_cents ? formatoDinero(turno.amount_cents) : ""}`.trim();
+    dato(lista, "Turno ligado", `${formatearFecha(turno.shift_date)} · ${nombreEstacion(turno.station_code)} · ${turno.shift_type === "fijo" ? "Fijo" : "Reserva"}`);
+    dato(lista, "Resultado del turno", resultado);
+    if (turno.observation) dato(lista, "Observación del turno", turno.observation);
+  } else {
+    dato(lista, "Turno ligado", "Sin turno");
+  }
+  if (estado === "pendiente") dato(lista, "Esperando", `${diasDesde(ot.ot_date)} día(s)`);
+  if (ot.coordinator_comment) dato(lista, "Tu último comentario", ot.coordinator_comment);
+
+  // Formulario: vacío, con los datos actuales para corregir
+  form.reset();
+  form.elements.tipoDiferencia.value = ot.difference_type;
+  form.elements.monto.value = centavosATexto(ot.amount_cents);
+  form.querySelector(".coord-correccion").open = false;
+  $("#coord-reabrir").hidden = estado === "pendiente";
+
+  const pasos = $("#coord-historial");
+  pasos.innerHTML = "";
+  let estadoPaso = "pendiente";
+  const filas = historial.map((a) => {
+    if (a.new_status) estadoPaso = ESTADO_OT[a.new_status] || estadoPaso;
+    return { ...a, estadoPaso };
+  });
+  filas.reverse().forEach((a) => {
+    const li = crear("li", `paso paso-${ESTADOS_OT[a.estadoPaso]?.clase || "pendiente"}`);
+    const quien = a.actor_id === ot.auxiliary_id ? nombreAuxiliar(ot.auxiliary_id) : a.actor_id === usuarioActivo().id ? "Tú" : "Coordinador";
+    li.append(crear("strong", "", TEXTO_ACCION[a.action] || a.action), crear("small", "", `${fechaHora(a.created_at)} · ${quien}`));
+    if (a.comment) li.appendChild(crear("p", "", a.comment));
+    pasos.appendChild(li);
+  });
+}
+
+// Validar / No validar / Solo comentario / Volver a revisión
+form.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const errorCaja = $("#error-revision");
+  const accion = evento.submitter?.value;
+  const ot = otAbierta;
+  if (!ot || !accion) return;
+  const comentario = form.elements.comentario.value.trim();
+
+  // Correcciones: solo lo que de verdad cambió
+  const correcciones = {};
+  const textoMonto = form.elements.monto.value.trim();
+  const monto = aCentavos(textoMonto);
+  if (textoMonto && monto === null) return mostrarError(errorCaja, new Error("El monto no es válido. Escríbelo así: 0,45"));
+  if (monto && monto !== ot.amount_cents) correcciones.amount_cents = monto;
+  const diferencia = form.elements.tipoDiferencia.value;
+  if (diferencia && diferencia !== ot.difference_type) correcciones.difference_type = diferencia;
+  const hayCorreccion = Object.keys(correcciones).length > 0;
+
+  const estado = accion === "comentario" ? ot.status : accion;
+  if (accion === "comentario" && !comentario && !hayCorreccion) {
+    return mostrarError(errorCaja, new Error("Escribe un comentario o corrige un dato."));
+  }
+  if (accion === "no_validada" && !comentario) {
+    return mostrarError(errorCaja, new Error("Escribe el motivo: el auxiliar necesita saber por qué no se validó."));
+  }
+  const textos = {
+    validada: `¿Validar la ${ot.number}? No se descontará.`,
+    no_validada: `¿Marcar la ${ot.number} como NO validada? El faltante se descontará.`,
+    pendiente: `¿Devolver la ${ot.number} a revisión (pendiente)?`,
+    comentario: `¿Guardar ${hayCorreccion ? "la corrección" : "el comentario"} en la ${ot.number}?`,
+  };
+  if (!confirm(`${textos[accion]}\n${nombreAuxiliar(ot.auxiliary_id)} recibirá un aviso.`)) return;
+
+  const botones = form.querySelectorAll("button");
+  botones.forEach((b) => (b.disabled = true));
+  try {
+    await revisarOT(ot, estado, comentario || null, correcciones);
+    await traerBandeja();
+    ir("#coord");
+  } catch (error) {
+    mostrarError(errorCaja, error);
+    // La OT cambió mientras se revisaba: volver a leerla
+    if (error.codigo === "40001") await pintarDetalle(ot.id).then(() => mostrarError(errorCaja, error));
+  } finally {
+    botones.forEach((b) => (b.disabled = false));
+  }
+});
+
+/* =================== 3. LA VISTA =================== */
+async function mostrar([id]) {
+  const perfil = usuarioActivo();
+  if (!perfil || perfil.rol === "av") {
+    ir("#inicio");
+    return;
+  }
+  $("#coord-bandeja").hidden = Boolean(id);
+  $("#coord-detalle").hidden = !id;
+  if (id) {
+    await pintarDetalle(decodeURIComponent(id));
+  } else {
+    otAbierta = null;
+    await traerBandeja();
+    pintarBandeja();
+  }
+}
+
+registrarVista("coord", "Revisión de OT", mostrar);
+
+// Al volver a la app, traer lo nuevo si se está viendo la bandeja
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && location.hash === "#coord" && usuarioActivo()?.rol !== "av") refrescar();
+});

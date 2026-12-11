@@ -433,6 +433,86 @@
         </div>
       </section>
 
+      <!-- =============== VISTA: COORDINADOR (solo en línea) ===============
+           #coord → bandeja de OT · #coord/<idOT> → revisar una OT
+           (pantallas/coordinador.js) -->
+      <section class="vista" data-vista="coord" hidden>
+        <div id="coord-bandeja">
+          <div class="resumen-tres" id="coord-resumen"></div>
+          <div class="tarjeta">
+            <label class="campo">
+              <span>Auxiliar</span>
+              <select id="coord-auxiliar"><option value="">Todos mis auxiliares</option></select>
+            </label>
+            <div class="filtros" id="coord-filtros">
+              <button type="button" class="filtro activo" data-filtro="pendiente">Por revisar</button>
+              <button type="button" class="filtro" data-filtro="valida">Validadas</button>
+              <button type="button" class="filtro" data-filtro="no-valida">No validadas</button>
+              <button type="button" class="filtro" data-filtro="todas">Todas</button>
+            </div>
+            <p class="mensaje-error" id="coord-error" role="alert" hidden></p>
+            <ul class="lista-ot" id="coord-lista"></ul>
+            <button type="button" class="boton-secundario boton-ancho" id="coord-actualizar">Actualizar</button>
+          </div>
+        </div>
+
+        <div id="coord-detalle" hidden>
+          <div class="tarjeta">
+            <a class="enlace-volver" href="#coord">‹ Volver a la bandeja</a>
+            <div class="fila-separada">
+              <span class="etiqueta" id="coord-estado"></span>
+              <strong class="monto-grande" id="coord-monto"></strong>
+            </div>
+            <p class="detalle-motivo" id="coord-motivo"></p>
+            <dl class="datos-dos" id="coord-datos"></dl>
+          </div>
+
+          <div class="tarjeta tarjeta-accion">
+            <h2 class="titulo-tarjeta">Tu revisión</h2>
+            <form id="form-revision" class="formulario" novalidate>
+              <label class="campo">
+                <span>Comentario para el auxiliar <small>(lo verá en su OT)</small></span>
+                <textarea name="comentario" rows="3" maxlength="1000" placeholder="Ej: falta el comprobante del depósito"></textarea>
+              </label>
+              <details class="coord-correccion">
+                <summary>Corregir datos de la OT</summary>
+                <fieldset class="grupo">
+                  <legend>Diferencia</legend>
+                  <div class="segmentado">
+                    <label class="opcion"><input type="radio" name="tipoDiferencia" value="faltante" /><span>Faltante</span></label>
+                    <label class="opcion"><input type="radio" name="tipoDiferencia" value="sobrante" /><span>Sobrante</span></label>
+                  </div>
+                </fieldset>
+                <label class="campo">
+                  <span>Monto</span>
+                  <span class="campo-monto">
+                    <span aria-hidden="true">$</span>
+                    <input type="text" name="monto" inputmode="decimal" autocomplete="off" />
+                  </span>
+                </label>
+                <p class="campo-ayuda">Si cambias algo, la OT queda marcada como "Corregida" y el auxiliar recibe un aviso.</p>
+              </details>
+              <p class="mensaje-error" id="error-revision" role="alert" hidden></p>
+              <div class="fila-dos">
+                <button type="submit" class="boton-estado boton-valida" value="validada">✓ Validar</button>
+                <button type="submit" class="boton-estado boton-no-valida" value="no_validada">✕ No validar</button>
+              </div>
+              <button type="submit" class="boton-secundario boton-ancho" value="comentario">Solo guardar comentario o corrección</button>
+              <button type="submit" class="boton-texto" value="pendiente" id="coord-reabrir" hidden>Volver a revisión (pendiente)</button>
+            </form>
+            <p class="campo-ayuda">
+              Validada = no se descuenta. No validada = el faltante se descuenta. Todo queda en el
+              historial y el auxiliar recibe un aviso.
+            </p>
+          </div>
+
+          <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Historial</h2>
+            <ol class="linea-tiempo" id="coord-historial"></ol>
+          </div>
+        </div>
+      </section>
+
       <!-- =============== VISTA: DESCUENTOS =============== -->
       <section class="vista" data-vista="descuentos" hidden>
         <div class="historial-mes-fila">
@@ -484,7 +564,7 @@
           <rect x="3" y="11" width="18" height="11" rx="2" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
-        Tus turnos se guardan solo en este dispositivo
+        <span id="texto-privacidad">Tus turnos se guardan solo en este dispositivo</span>
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
