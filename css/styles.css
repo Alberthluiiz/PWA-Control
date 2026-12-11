@@ -1935,3 +1935,131 @@ body {
     border-radius: 1rem 1rem 0 0;
   }
 }
+
+/* =========================================================
+   MODO EN LÍNEA (Supabase): estado de envíos, avisos, etiquetas
+   ========================================================= */
+/* Píldora del encabezado: "Al día", "Enviando 2…", "Sin conexión" */
+.estado-sync {
+  flex-shrink: 0;
+  max-width: 8.5rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 50rem;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta);
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.estado-sync::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.05rem;
+}
+.estado-sync-ok {
+  color: var(--verde);
+}
+.estado-sync-espera {
+  color: var(--amarillo);
+}
+.estado-sync-alerta {
+  color: var(--rojo);
+  border-color: currentColor;
+}
+
+/* Campana: el numerito va en la esquina */
+.boton-avisos {
+  position: relative;
+  color: var(--texto);
+}
+.boton-avisos .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.boton-avisos .nav-contador {
+  top: -0.3rem;
+  left: auto;
+  right: -0.3rem;
+  background: var(--rojo);
+  color: #fff;
+}
+
+/* En celulares angostos el nombre se oculta para que todo quepa */
+@media (max-width: 24rem) {
+  .estado-sync:not([hidden]) ~ .boton-perfil .perfil-nombre {
+    display: none;
+  }
+}
+
+/* Ventana de avisos */
+.avisos-seccion {
+  margin-top: 1rem;
+  text-align: left;
+}
+.avisos-seccion h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+.lista-avisos {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 45vh;
+  margin: 0 0 1rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.aviso-item {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  background: var(--fondo-1);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+}
+button.aviso-item {
+  cursor: pointer;
+}
+.aviso-item small {
+  color: var(--texto-suave);
+}
+.aviso-item p {
+  margin: 0.2rem 0 0;
+  color: var(--texto-suave);
+}
+/* Sin leer: barra de color a la izquierda */
+.aviso-item-nuevo {
+  border-left: 4px solid var(--primario);
+}
+/* No se pudo enviar: el texto y el botón "Descartar" lado a lado */
+.aviso-item-problema {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-left: 4px solid var(--rojo);
+}
+
+/* Etiqueta de un registro que aún no llega al servidor */
+.etiqueta-sync-espera {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--amarillo);
+}
+.etiqueta-sync-alerta {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--rojo);
+}

@@ -8,5 +8,8 @@
 import { FUENTE_DATOS } from "../config.js";
 import * as adaptadorLocal from "./adaptador-local.js";
 import * as adaptadorApi from "./adaptador-api.js";
+import * as adaptadorSupabase from "./adaptador-supabase.js";
+import { EN_LINEA } from "./modo.js";
 
-export const datos = FUENTE_DATOS === "api" ? adaptadorApi : adaptadorLocal;
+// En línea (datos/modo.js) → Supabase. Si no, lo de config.js.
+export const datos = EN_LINEA ? adaptadorSupabase : FUENTE_DATOS === "api" ? adaptadorApi : adaptadorLocal;

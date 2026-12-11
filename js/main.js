@@ -21,7 +21,10 @@ migrarDatos();
 //    o conecta sus botones.
 const { iniciarNavegacion, refrescar } = await import("./pantallas/navegacion.js");
 const { cambiarMes } = await import("./pantallas/estado.js");
-const { mostrarUsuario, abrirEntrar } = await import("./pantallas/usuarios.js");
+// Modo local: carátula "¿Quién va a registrar?". En línea (datos/modo.js):
+// inicio de sesión con usuario y contraseña.
+const { EN_LINEA } = await import("./datos/modo.js");
+const { mostrarUsuario, abrirEntrar } = await import(EN_LINEA ? "./pantallas/sesion.js" : "./pantallas/usuarios.js");
 const { usuarioActivo } = await import("./servicios/usuarios.js");
 const { misOT } = await import("./servicios/ot.js");
 const { VERSION_APP } = await import("./config.js");

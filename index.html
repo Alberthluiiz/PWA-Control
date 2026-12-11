@@ -49,6 +49,17 @@
             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
           </svg>
         </button>
+        <!-- Solo con la sesión en línea (pantallas/sesion.js): estado de los
+             envíos y campana de avisos del coordinador -->
+        <button type="button" id="estado-sync" class="estado-sync" hidden></button>
+        <button type="button" id="boton-avisos" class="boton-tema boton-avisos" aria-label="Avisos" hidden>
+          <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </svg>
+          <span class="nav-contador" id="avisos-contador" hidden></span>
+        </button>
         <!-- Avatar + nombre (estilo WhatsApp). Al tocarlo se abre el menú de perfil -->
         <button type="button" id="boton-perfil" class="boton-perfil" aria-label="Perfil">
           <span class="avatar" id="avatar-encabezado" aria-hidden="true"></span>
@@ -563,6 +574,52 @@
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
+    </dialog>
+
+    <!-- ================= INICIAR SESIÓN (solo en línea) ================= -->
+    <dialog id="dialogo-sesion" class="caratula" aria-labelledby="sesion-titulo">
+      <div class="caratula-contenido">
+        <p class="caratula-marca">Área de recaudo</p>
+        <h1 id="sesion-titulo">Control de Cuadres</h1>
+        <p class="caratula-lema" id="sesion-lema">Inicia sesión con el usuario y la contraseña que te entregaron.</p>
+        <section class="tarjeta caratula-tarjeta">
+          <form id="form-sesion" class="formulario" novalidate>
+            <label class="campo">
+              <span>Usuario</span>
+              <input type="text" name="usuario" maxlength="40" autocomplete="username"
+                     autocapitalize="none" spellcheck="false" required />
+            </label>
+            <label class="campo">
+              <span>Contraseña</span>
+              <input type="password" name="contrasena" maxlength="72" autocomplete="current-password" required />
+            </label>
+            <p class="mensaje-error" id="error-sesion" role="alert" hidden></p>
+            <button type="submit" class="boton-principal" id="boton-entrar">Entrar</button>
+            <button type="button" class="boton-texto" id="seguir-sin-sesion" hidden>Seguir sin conexión por ahora</button>
+          </form>
+          <p class="dialogo-ayuda">¿Olvidaste tu contraseña? Pide ayuda a tu coordinador.</p>
+        </section>
+        <p class="caratula-creditos">
+          Versión <span class="version-app">1.5.1</span><br />
+          Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
+        </p>
+      </div>
+    </dialog>
+
+    <!-- ================= AVISOS Y ENVÍOS (solo en línea) ================= -->
+    <dialog id="dialogo-avisos" class="dialogo" aria-labelledby="avisos-titulo">
+      <h2 id="avisos-titulo">Avisos</h2>
+      <p class="dialogo-texto" id="avisos-estado"></p>
+      <section class="avisos-seccion" id="avisos-problemas" hidden>
+        <h3>No se pudieron enviar</h3>
+        <ul class="lista-avisos" id="lista-problemas"></ul>
+      </section>
+      <section class="avisos-seccion">
+        <h3>De tu coordinador</h3>
+        <ul class="lista-avisos" id="lista-avisos"></ul>
+      </section>
+      <button type="button" class="boton-secundario boton-ancho" id="sincronizar-ahora">Enviar y actualizar ahora</button>
+      <button type="button" class="boton-texto" id="cerrar-avisos">Cerrar</button>
     </dialog>
 
     <!-- ================= REGISTRO / EDITAR PERFIL ================= -->

@@ -1,0 +1,333 @@
+/* =========================================================
+   PANTALLAS DE LA SESIÓN EN LÍNEA (Supabase)
+   =========================================================
+   Reemplaza a pantallas/usuarios.js SOLO en el modo en línea
+   (datos/modo.js). main.js carga uno u otro; los dos exportan
+   mostrarUsuario() y abrirEntrar().
+
+     1. Iniciar sesión (usuario y contraseña)
+     2. Encabezado: nombre, estado de los envíos y campana de avisos
+     3. Ventana de avisos: lo que dijo el coordinador y lo que no se
+        pudo enviar
+     4. Perfil y cerrar sesión (borra los datos de este celular)
+   ========================================================= */
+import * as cliente from "../datos/supabase/cliente.js";
+import * as enLinea from "../datos/adaptador-supabase.js";
+import { borrarFoto } from "../datos/fotos.js";
+import { usarPerfilEnLinea, usuarioActivo } from "../servicios/usuarios.js";
+import { pintarAvatar } from "../utilidades/avatar.js";
+import { refrescar, ir } from "./navegacion.js";
+
+const $ = (selector) => document.querySelector(selector);
+const dialogoSesion = $("#dialogo-sesion");
+const formSesion = $("#form-sesion");
+const errorSesion = $("#error-sesion");
+const botonEntrar = $("#boton-entrar");
+const botonSeguir = $("#seguir-sin-sesion");
+const estadoSync = $("#estado-sync");
+const botonAvisos = $("#boton-avisos");
+const contadorAvisos = $("#avisos-contador");
+const dialogoAvisos = $("#dialogo-avisos");
+const dialogoPerfil = $("#dialogo-perfil");
+
+const ROLES = { av: "Auxiliar de venta", cv: "Coordinador", admin: "Administrador" };
+const REFRESCAR_CADA_MS = 2 * 60 * 1000;
+
+/* ---------- La persona de la sesión ---------- */
+function activarPerfil() {
+  const p = enLinea.perfil();
+  const valido = Boolean(p && p.active && p.role === "av");
+  usarPerfilEnLinea(
+    valido
+      ? { id: p.id, nombre: p.full_name, foto: "", creado: String(p.created_at || "").slice(0, 10), usuario: p.username, rol: p.role }
+      : null,
+  );
+  return valido;
+}
+
+// Al abrir la app con una sesión guardada: se trabaja con la copia del
+// celular al instante (aunque no haya internet) y se actualiza detrás.
+if (cliente.haySesion() && cliente.usuarioDeSesion()) {
+  enLinea.iniciar(cliente.usuarioDeSesion());
+  activarPerfil();
+  enLinea.refrescar().catch(() => pintarEstado());
+}
+
+/* =================== 1. INICIAR SESIÓN =================== */
+function mostrarError(mensaje) {
+  errorSesion.textContent = mensaje;
+  errorSesion.hidden = !mensaje;
+}
+
+export function abrirEntrar() {
+  const perfil = usuarioActivo();
+  // Sesión vencida con datos en el celular: se puede seguir sin conexión
+  botonSeguir.hidden = !perfil;
+  $("#sesion-lema").textContent = perfil
+    ? "Tu sesión venció. Vuelve a entrar para enviar lo que registraste."
+    : "Inicia sesión con el usuario y la contraseña que te entregaron.";
+  if (perfil) formSesion.elements.usuario.value = perfil.usuario || "";
+  formSesion.elements.contrasena.value = "";
+  mostrarError("");
+  if (!dialogoSesion.open) dialogoSesion.showModal();
+  (perfil ? formSesion.elements.contrasena : formSesion.elements.usuario).focus();
+}
+
+// Esc / "atrás" no cierra el inicio de sesión (salvo "Seguir sin conexión")
+dialogoSesion.addEventListener("cancel", (evento) => evento.preventDefault());
+botonSeguir.addEventListener("click", () => dialogoSesion.close());
+
+// Si la cuenta no puede usar esta pantalla, se cierra y se borra todo
+async function rechazarCuenta(mensaje) {
+  await enLinea.borrarDatosLocales();
+  await cliente.cerrarSesion();
+  usarPerfilEnLinea(null);
+  mostrarError(mensaje);
+}
+
+formSesion.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const usuario = formSesion.elements.usuario.value.trim();
+  const contrasena = formSesion.elements.contrasena.value;
+  if (!usuario || !contrasena) return mostrarError("Escribe tu usuario y tu contraseña.");
+  mostrarError("");
+  botonEntrar.disabled = true;
+  botonEntrar.textContent = "Entrando…";
+  try {
+    const id = await cliente.iniciarSesion(usuario, contrasena);
+    enLinea.iniciar(id); // si es otra persona, se cambia de copia y de cola
+    await enLinea.refrescar();
+    const p = enLinea.perfil();
+    if (!p) return await rechazarCuenta("Tu cuenta no tiene perfil. Avisa al administrador.");
+    if (!p.active) return await rechazarCuenta("Tu cuenta está desactivada. Habla con tu coordinador.");
+    if (p.role !== "av") {
+      return await rechazarCuenta(`Esta cuenta es de ${ROLES[p.role] || p.role}. El panel del coordinador todavía está en preparación.`);
+    }
+    activarPerfil();
+    dialogoSesion.close();
+    await mostrarUsuario();
+  } catch (error) {
+    mostrarError(
+      error.tipo === "sin-conexion"
+        ? "Sin conexión. Para entrar necesitas internet; después puedes registrar sin él."
+        : error.message,
+    );
+  } finally {
+    botonEntrar.disabled = false;
+    botonEntrar.textContent = "Entrar";
+  }
+});
+
+/* =================== 2. ENCABEZADO =================== */
+export function mostrarUsuario() {
+  const perfil = usuarioActivo();
+  pintarAvatar($("#avatar-encabezado"), perfil?.nombre || "", "");
+  $("#nombre-encabezado").textContent = perfil ? perfil.nombre.split(" ")[0] : "";
+  $("#boton-perfil").setAttribute("aria-label", perfil ? `Perfil de ${perfil.nombre}` : "Perfil");
+  estadoSync.hidden = !perfil;
+  botonAvisos.hidden = !perfil;
+  pintarEstado();
+  document.dispatchEvent(new Event("cambio-usuario"));
+  return refrescar();
+}
+
+// Píldora del encabezado: ¿está todo enviado?
+async function pintarEstado() {
+  const estado = await enLinea.estadoSincronizacion();
+  if (!estado || !usuarioActivo()) return;
+  const problemas = estado.errores + estado.conflictos;
+  let texto = "Al día";
+  let clase = "ok";
+  if (!estado.conSesion) [texto, clase] = ["Inicia sesión", "alerta"];
+  else if (problemas) [texto, clase] = [`${problemas} sin enviar`, "alerta"];
+  else if (!estado.enLinea) [texto, clase] = [estado.pendientes ? `Sin conexión · ${estado.pendientes}` : "Sin conexión", "espera"];
+  else if (estado.pendientes) [texto, clase] = [`Enviando ${estado.pendientes}…`, "espera"];
+  estadoSync.textContent = texto;
+  estadoSync.className = `estado-sync estado-sync-${clase}`;
+  estadoSync.setAttribute(
+    "aria-label",
+    estado.pendientes || problemas
+      ? `${estado.pendientes} registro(s) por enviar y ${problemas} con problema. Toca para ver.`
+      : "Todo está enviado. Toca para ver los avisos.",
+  );
+  contadorAvisos.textContent = estado.sinLeer;
+  contadorAvisos.hidden = estado.sinLeer === 0;
+  botonAvisos.setAttribute("aria-label", estado.sinLeer ? `Avisos: ${estado.sinLeer} sin leer` : "Avisos");
+}
+
+document.addEventListener("sync-estado", pintarEstado);
+window.addEventListener("online", pintarEstado);
+window.addEventListener("offline", pintarEstado);
+
+// Llegaron datos nuevos del servidor: volver a dibujar la vista, salvo
+// que la persona esté llenando el formulario de una OT
+document.addEventListener("datos-actualizados", () => {
+  if (!usuarioActivo() || /^#ot\/(nueva|editar)/.test(location.hash)) return;
+  refrescar();
+  if (dialogoAvisos.open) pintarAvisos();
+});
+
+// Traer lo nuevo del coordinador: al volver a la app y cada 2 minutos
+function actualizarDelServidor() {
+  if (usuarioActivo() && cliente.haySesion() && navigator.onLine !== false) {
+    enLinea.refrescar().catch(() => pintarEstado());
+  }
+}
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && actualizarDelServidor());
+setInterval(() => document.visibilityState === "visible" && actualizarDelServidor(), REFRESCAR_CADA_MS);
+
+// Errores pensados para la persona (ej: "tu coordinador ya revisó esta
+// OT") que una pantalla no atrapó: se muestran en vez de perderse
+window.addEventListener("unhandledrejection", (evento) => {
+  if (evento.reason?.aviso) {
+    evento.preventDefault();
+    alert(evento.reason.message);
+  }
+});
+
+/* =================== 3. AVISOS =================== */
+const NOMBRE_TABLA = { shifts: "Turno", work_orders: "OT", discounts_applied: "Descuento" };
+
+function crear(etiqueta, clase, texto) {
+  const elemento = document.createElement(etiqueta);
+  if (clase) elemento.className = clase;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+
+const fechaHora = (iso) => new Date(iso).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" });
+
+function queEs(op) {
+  const nombre = NOMBRE_TABLA[op.tabla] || op.tabla;
+  if (op.tipo === "insertar") return `${nombre} nuevo`;
+  if (op.datos?.state === "anulado") return `Eliminar ${nombre.toLowerCase()}`;
+  return `Cambio en ${nombre.toLowerCase()}`;
+}
+
+async function pintarAvisos() {
+  const estado = await enLinea.estadoSincronizacion();
+  if (!estado) return [];
+  const partes = [];
+  if (!estado.conSesion) partes.push("Tu sesión venció: vuelve a entrar para enviar lo pendiente.");
+  else if (!estado.enLinea) partes.push("Sin conexión. Lo que registres se guarda en el celular y se envía solo al volver internet.");
+  if (estado.pendientes) partes.push(`${estado.pendientes} registro(s) esperando para enviarse.`);
+  if (!estado.pendientes && !estado.errores && !estado.conflictos) partes.push("Todo lo que registraste está enviado.");
+  if (estado.refrescado) partes.push(`Actualizado: ${fechaHora(estado.refrescado)}`);
+  $("#avisos-estado").textContent = partes.join(" ");
+
+  // Lo que el servidor rechazó o chocó: la persona decide
+  const problemas = await enLinea.operacionesConProblema();
+  const listaProblemas = $("#lista-problemas");
+  listaProblemas.innerHTML = "";
+  problemas.forEach((op) => {
+    const li = crear("li", "aviso-item aviso-item-problema");
+    const textos = crear("div");
+    textos.append(
+      crear("strong", "", `${queEs(op)} · ${op.estado === "conflicto" ? "conflicto" : "rechazado"}`),
+      crear("p", "", op.ultimoError || "No se pudo enviar."),
+    );
+    const descartar = crear("button", "boton-texto boton-peligro", "Descartar");
+    descartar.type = "button";
+    descartar.dataset.descartar = op.id;
+    li.append(textos, descartar);
+    listaProblemas.appendChild(li);
+  });
+  $("#avisos-problemas").hidden = problemas.length === 0;
+
+  // Notificaciones del coordinador
+  const avisos = enLinea.avisos();
+  const listaAvisos = $("#lista-avisos");
+  listaAvisos.innerHTML = "";
+  if (!avisos.length) listaAvisos.appendChild(crear("li", "historial-vacio", "Todavía no tienes avisos."));
+  avisos.forEach((a) => {
+    const li = crear("li");
+    const boton = crear("button", `aviso-item${a.leido ? "" : " aviso-item-nuevo"}`);
+    boton.type = "button";
+    boton.dataset.ot = a.otId || "";
+    boton.append(crear("strong", "", a.mensaje), crear("small", "", `${fechaHora(a.fecha)}${a.actor ? ` · ${a.actor}` : ""}`));
+    li.appendChild(boton);
+    listaAvisos.appendChild(li);
+  });
+  return avisos;
+}
+
+async function abrirAvisos() {
+  const avisos = await pintarAvisos();
+  if (!dialogoAvisos.open) dialogoAvisos.showModal();
+  // Abrir la ventana = leer los avisos (se marcan en el servidor)
+  const sinLeer = avisos.filter((a) => !a.leido).map((a) => a.id);
+  if (sinLeer.length && navigator.onLine !== false) enLinea.marcarAvisosLeidos(sinLeer).catch(() => {});
+}
+
+botonAvisos.addEventListener("click", abrirAvisos);
+estadoSync.addEventListener("click", async () => {
+  if (!(await enLinea.estadoSincronizacion())?.conSesion) return abrirEntrar();
+  abrirAvisos();
+});
+$("#cerrar-avisos").addEventListener("click", () => dialogoAvisos.close());
+
+$("#lista-avisos").addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-ot]");
+  if (!boton?.dataset.ot) return;
+  dialogoAvisos.close();
+  ir(`#ot/${encodeURIComponent(boton.dataset.ot)}`);
+});
+
+$("#lista-problemas").addEventListener("click", async (evento) => {
+  const boton = evento.target.closest("[data-descartar]");
+  if (!boton) return;
+  if (!confirm("¿Descartar este cambio? En el celular quedará lo mismo que tiene el servidor.")) return;
+  await enLinea.descartarOperacion(boton.dataset.descartar);
+  pintarAvisos();
+});
+
+$("#sincronizar-ahora").addEventListener("click", async (evento) => {
+  const boton = evento.currentTarget;
+  boton.disabled = true;
+  try {
+    await enLinea.sincronizarAhora();
+  } catch (error) {
+    if (error.tipo === "sesion") return abrirEntrar();
+    alert(error.tipo === "sin-conexion" ? "Sin conexión. Se enviará solo cuando vuelva internet." : error.message);
+  } finally {
+    boton.disabled = false;
+    pintarAvisos();
+  }
+});
+
+/* =================== 4. PERFIL Y CERRAR SESIÓN =================== */
+function abrirPerfil() {
+  const perfil = usuarioActivo();
+  if (!perfil) return abrirEntrar();
+  pintarAvatar($("#avatar-perfil"), perfil.nombre, "");
+  $("#perfil-titulo").textContent = perfil.nombre;
+  $("#perfil-desde").textContent = `Usuario: ${perfil.usuario} · ${ROLES[perfil.rol] || perfil.rol}`;
+  // Lo del modo local que aquí no aplica: editar o eliminar el perfil
+  // (lo hace el administrador) y la copia de seguridad (todo queda en el servidor)
+  $("#editar-perfil").hidden = true;
+  $("#eliminar-perfil").hidden = true;
+  $("#guardar-copia").closest("section").hidden = true;
+  dialogoPerfil.showModal();
+}
+$("#boton-perfil").addEventListener("click", abrirPerfil);
+$("#nav-perfil").addEventListener("click", abrirPerfil);
+$("#cerrar-perfil").addEventListener("click", () => dialogoPerfil.close());
+
+// Cerrar sesión: primero se intenta enviar lo pendiente. Después se
+// BORRA todo lo de esta persona en el celular, para que quien lo use
+// después no vea nada.
+$("#cerrar-sesion").addEventListener("click", async () => {
+  if (cliente.haySesion() && navigator.onLine !== false) await enLinea.sincronizarAhora().catch(() => {});
+  const estado = await enLinea.estadoSincronizacion();
+  if (
+    estado?.total &&
+    !confirm(`Tienes ${estado.total} registro(s) que NO se han enviado al servidor.\nSi cierras sesión ahora SE PIERDEN. ¿Cerrar de todas formas?`)
+  ) return;
+  const fotos = await enLinea.borrarDatosLocales();
+  for (const id of fotos) await borrarFoto(id).catch(() => {});
+  await cliente.cerrarSesion();
+  usarPerfilEnLinea(null);
+  dialogoPerfil.close();
+  await mostrarUsuario();
+  abrirEntrar();
+});

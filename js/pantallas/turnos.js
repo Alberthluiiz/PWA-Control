@@ -18,6 +18,7 @@ import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.j
 import { mismoId } from "../utilidades/ids.js";
 import { esImagenValida } from "../utilidades/seguridad.js";
 import { achicarComprobante } from "../utilidades/imagenes.js";
+import { etiquetaSync } from "./etiqueta-sync.js";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#form-turno");
@@ -300,6 +301,9 @@ function pintarHistorial(turnosMes, todasOT) {
     // Lo que escribe el usuario va con textContent (más seguro que innerHTML)
     li.querySelector("strong").textContent = turno.estacion;
     li.querySelector("p").textContent = formatearFecha(turno.fecha);
+    // En línea: "Sin enviar" si todavía no llegó al servidor
+    const envio = etiquetaSync(turno);
+    if (envio) li.querySelector(".registro-etiquetas").appendChild(envio);
 
     // Monto del descuadre: "−$0,45 Faltante" en su propia fila
     if (!cuadrada) {

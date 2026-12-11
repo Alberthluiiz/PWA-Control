@@ -48,7 +48,11 @@ export function almacenIndexedDB(usuarioId) {
     (base ??= new Promise((resolver, rechazar) => {
       const pedido = indexedDB.open(nombre, 1);
       pedido.onupgradeneeded = () => pedido.result.createObjectStore("operaciones", { keyPath: "id" });
-      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onsuccess = () => {
+        // Si alguien pide borrar la base, cerrar esta conexión para no trabarlo
+        pedido.result.onversionchange = () => pedido.result.close();
+        resolver(pedido.result);
+      };
       pedido.onerror = () => rechazar(pedido.error);
     }));
   async function usar(modo, operacion) {
@@ -240,11 +244,14 @@ export function crearCola(almacen, { cliente = clienteReal, ahora = () => Date.n
    se sincroniza al volver internet, al volver a la app y cada minuto
    mientras haya algo pendiente. */
 export function sincronizarSolo(cola, { cadaMs = 60 * 1000 } = {}) {
-  const intentar = () => {
-    if (navigator.onLine !== false) cola.sincronizar().catch(() => {});
+  // forzar: al volver internet o a la app se envía YA, sin esperar el
+  // tiempo de reintento que quedó programado mientras no había conexión
+  const intentar = (forzar = false) => {
+    if (navigator.onLine !== false) cola.sincronizar({ forzar }).catch(() => {});
   };
-  const alVolver = () => document.visibilityState === "visible" && intentar();
-  window.addEventListener("online", intentar);
+  const alVolverInternet = () => intentar(true);
+  const alVolver = () => document.visibilityState === "visible" && intentar(true);
+  window.addEventListener("online", alVolverInternet);
   document.addEventListener("visibilitychange", alVolver);
   const reloj = setInterval(async () => {
     if ((await cola.resumir()).pendientes > 0) intentar();
@@ -252,7 +259,7 @@ export function sincronizarSolo(cola, { cadaMs = 60 * 1000 } = {}) {
   intentar();
   // Devuelve cómo apagarlo (al cerrar sesión)
   return () => {
-    window.removeEventListener("online", intentar);
+    window.removeEventListener("online", alVolverInternet);
     document.removeEventListener("visibilitychange", alVolver);
     clearInterval(reloj);
   };

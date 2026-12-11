@@ -18,6 +18,8 @@ import { misTurnos, obtenerTurno } from "../servicios/turnos.js";
 import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
 import { esDelMes, fechaDeHoy, fechaCorta, formatearFecha, diasDesde } from "../utilidades/fechas.js";
 import { mismoId } from "../utilidades/ids.js";
+import { EN_LINEA } from "../datos/modo.js";
+import { etiquetaSync, textoSync } from "./etiqueta-sync.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -72,6 +74,8 @@ function itemOT(ot) {
     crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}`),
     crear("strong", claseMonto[ot.estado], formatoDinero(ot.montoCentavos)),
   );
+  const envio = etiquetaSync(ot);
+  if (envio) arriba.appendChild(envio);
   enlace.append(arriba, crear("p", "", ot.motivo), abajo);
   li.appendChild(enlace);
   return li;
@@ -278,6 +282,18 @@ async function mostrarDetalle([id]) {
   } else {
     dato(lista, "Respondió", ot.coordinador || "—");
   }
+  // En línea, la respuesta la escribe el coordinador desde SU cuenta:
+  // aquí solo se ve (no hay formulario para marcarla)
+  if (EN_LINEA) {
+    if (ot.corregida) dato(lista, "Corregida", "Sí, por tu coordinador");
+    if (ot.nota) dato(lista, "Observación del coordinador", ot.nota);
+    if (textoSync(ot)) dato(lista, "Envío", `${textoSync(ot)}${ot._error ? `: ${ot._error}` : ""}`);
+  }
+  document.querySelector("[data-vista='ot-detalle'] .tarjeta-accion").hidden = EN_LINEA;
+  // Una OT ya revisada no se edita ni se elimina (en línea)
+  const bloqueada = EN_LINEA && ot.estado !== "pendiente";
+  $("#detalle-editar").hidden = bloqueada;
+  $("#detalle-eliminar").hidden = bloqueada;
 
   const enlaceTurno = $("#detalle-turno");
   enlaceTurno.innerHTML = "";
@@ -333,7 +349,10 @@ formEstado.addEventListener("submit", async (evento) => {
 });
 
 $("#detalle-eliminar").addEventListener("click", async () => {
-  if (!otDetalle || !confirm(`¿Eliminar la ${otDetalle.numero}? Se borra también su historial.`)) return;
+  const aviso = EN_LINEA
+    ? `¿Eliminar la ${otDetalle.numero}? Queda anulada en el historial.`
+    : `¿Eliminar la ${otDetalle.numero}? Se borra también su historial.`;
+  if (!otDetalle || !confirm(aviso)) return;
   await eliminarOT(otDetalle.id);
   ir("#ot");
 });

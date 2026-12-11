@@ -11,6 +11,7 @@
    ========================================================= */
 import { CLAVES, leerJSON, guardarJSON } from "../datos/almacen-local.js";
 import { datos } from "../datos/index.js";
+import { EN_LINEA } from "../datos/modo.js";
 import { borrarFoto } from "../datos/fotos.js";
 import { nuevoId, mismoId } from "../utilidades/ids.js";
 import { fechaDeHoy } from "../utilidades/fechas.js";
@@ -31,9 +32,18 @@ function guardar() {
   return false;
 }
 
-export const listaUsuarios = () => usuarios.lista;
-export const idActivo = () => usuarios.activo;
-export const usuarioActivo = () => usuarios.lista.find((u) => mismoId(u.id, usuarios.activo));
+// En línea (Supabase) la persona es la de la SESIÓN, no la elegida en
+// la carátula: pantallas/sesion.js la pone aquí con usarPerfilEnLinea().
+//   { id, nombre, foto: "", creado, usuario, rol }
+let perfilEnLinea = null;
+export function usarPerfilEnLinea(perfil) {
+  perfilEnLinea = perfil;
+}
+
+export const listaUsuarios = () => (EN_LINEA ? [] : usuarios.lista);
+export const idActivo = () => (EN_LINEA ? perfilEnLinea?.id ?? null : usuarios.activo);
+export const usuarioActivo = () =>
+  EN_LINEA ? perfilEnLinea : usuarios.lista.find((u) => mismoId(u.id, usuarios.activo));
 
 export function entrar(id) {
   const usuario = usuarios.lista.find((u) => mismoId(u.id, id));

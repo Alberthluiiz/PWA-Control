@@ -209,6 +209,12 @@ export async function actualizar(tabla, id, versionLeida, cambios) {
   return filas?.[0] ?? null;
 }
 
+// Actualizar SIN control de versión (solo para notificaciones: marcar
+// leídas). "consulta" filtra las filas, ej: "id=in.(a,b)"
+export function modificar(tabla, consulta, cambios) {
+  return pedir("PATCH", `/rest/v1/${tabla}?${consulta}`, { cuerpo: cambios, preferencias: "return=minimal" });
+}
+
 // Llamar una función de la base de datos, ej. review_work_order
 export function rpc(funcion, argumentos = {}) {
   return pedir("POST", `/rest/v1/rpc/${funcion}`, { cuerpo: argumentos });
