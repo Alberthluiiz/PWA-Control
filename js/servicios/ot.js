@@ -12,6 +12,8 @@
      turnoId: id del turno (o null), estacion: "Recreo",
      tipo: "cashtoday", tipoDiferencia: "faltante" | "sobrante",
      montoCentavos: 5, motivo: "Error de depósito CashToday...",
+     nombreOR: nombre del OR que entregó la OT (desde el 11/12/2026;
+               las OT anteriores pueden no tenerlo),
      estado: "pendiente" | "valida" | "no-valida",
      coordinador: "", nota: "", fechaRespuesta: "2026-11-15" | null,
      historial: [{ estado, fecha, coordinador, nota }],
@@ -56,6 +58,29 @@ export function ordenarOT(lista) {
   );
 }
 
+// Sugerencias para "Nombre del OR": los que ya escribió (el más usado primero).
+// Pinta el <datalist id="lista-or"> de index.html (lo usan el formulario de
+// OT y el "¿Te dieron una OT?" del turno). Los nombres van con .value (seguro).
+export function sugerirNombresOR(ots) {
+  const cuenta = new Map();
+  for (const ot of ots) {
+    const nombre = String(ot.nombreOR || "").trim();
+    if (nombre) cuenta.set(nombre, (cuenta.get(nombre) || 0) + 1);
+  }
+  const lista = document.querySelector("#lista-or");
+  if (!lista) return;
+  lista.replaceChildren(
+    ...[...cuenta.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+      .slice(0, 30)
+      .map(([nombre]) => {
+        const opcion = document.createElement("option");
+        opcion.value = nombre;
+        return opcion;
+      }),
+  );
+}
+
 // Revisar una OT antes de guardarla. Devuelve un mensaje o null.
 export async function validarOT(campos, idEditando = null) {
   if (!/^OT-[A-Z0-9]{3,20}$/.test(campos.numero)) return "Escribe el número de la OT (ej: 123456).";
@@ -64,6 +89,9 @@ export async function validarOT(campos, idEditando = null) {
   if (!TIPOS_OT[campos.tipo]) return "Elige el tipo de incidencia.";
   if (!campos.tipoDiferencia) return "Indica si fue faltante o sobrante.";
   if (!campos.montoCentavos) return "Escribe el monto de la OT (ej: 0,45).";
+  const nombreOR = String(campos.nombreOR || "").trim();
+  if (nombreOR.length < 2) return "Escribe el nombre del OR que te dio la OT.";
+  if (nombreOR.length > 80) return "El nombre del OR es muy largo (máximo 80 letras).";
   if (!campos.motivo) return "Escribe el motivo que puso el OR.";
   // El número no se repite para la misma persona
   const repetida = (await misOT()).some((ot) => ot.numero === campos.numero && !mismoId(ot.id, idEditando));

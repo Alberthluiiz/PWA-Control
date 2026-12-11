@@ -11,7 +11,7 @@ import {
   ESTACIONES, turnosDelMes, obtenerTurno, ordenarRecientes,
   validarTurno, guardarTurno, eliminarTurno,
 } from "../servicios/turnos.js";
-import { misOT, otDelTurno, ESTADOS_OT, TIPOS_OT, normalizarNumero, validarOT, crearOT } from "../servicios/ot.js";
+import { misOT, otDelTurno, ESTADOS_OT, TIPOS_OT, normalizarNumero, validarOT, crearOT, sugerirNombresOR } from "../servicios/ot.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 import { leerFoto } from "../datos/fotos.js";
 import { fechaDeHoy, formatearFecha } from "../utilidades/fechas.js";
@@ -270,6 +270,7 @@ form.addEventListener("submit", async (evento) => {
         tipoDiferencia: campos.tipoDiferencia,
         montoCentavos: campos.montoCentavos,
         motivo: String(datos.get("motivoOT") || "").trim(),
+        nombreOR: String(datos.get("nombreOROT") || "").trim().replace(/\s+/g, " "),
       };
       const errorOT = await validarOT(otNueva);
       if (errorOT) return mostrarError(errorOT);
@@ -471,6 +472,7 @@ async function mostrar(parametros) {
 
   const turnosMes = await turnosDelMes(mesVisible.anio, mesVisible.mes);
   const todasOT = await misOT();
+  sugerirNombresOR(todasOT);
   pintarSelectoresMes();
   pintarFiltros();
   pintarHistorial(turnosMes, todasOT);

@@ -13,6 +13,7 @@ import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
 import {
   ESTADOS_OT, TIPOS_OT, misOT, obtenerOT, otDelTurno, ordenarOT, normalizarNumero,
   validarOT, crearOT, editarOT, eliminarOT, cambiarEstado,
+  sugerirNombresOR,
 } from "../servicios/ot.js";
 import { misTurnos, obtenerTurno } from "../servicios/turnos.js";
 import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
@@ -72,7 +73,7 @@ function itemOT(ot) {
   const abajo = crear("div", "fila-separada");
   const diferencia = ot.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante";
   abajo.append(
-    crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}`),
+    crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}${ot.nombreOR ? ` · OR: ${ot.nombreOR}` : ""}`),
     crear("strong", claseMonto[ot.estado], formatoDinero(ot.montoCentavos)),
   );
   const envio = etiquetaSync(ot);
@@ -181,6 +182,7 @@ async function mostrarFormulario([accion, id]) {
   errorOT("");
   formOT.elements.fecha.max = fechaDeHoy();
   otEditando = accion === "editar" ? await obtenerOT(id) : null;
+  misOT().then(sugerirNombresOR).catch(() => {}); // solo sugerencias: si falla, igual se escribe
 
   if (otEditando) {
     const ot = otEditando;
@@ -191,6 +193,7 @@ async function mostrarFormulario([accion, id]) {
     formOT.elements.tipoDiferencia.value = ot.tipoDiferencia;
     formOT.elements.monto.value = centavosATexto(ot.montoCentavos);
     formOT.elements.motivo.value = ot.motivo;
+    formOT.elements.nombreOR.value = ot.nombreOR || "";
     $("#aviso-ot-nueva").hidden = true;
     $("#guardar-ot").textContent = "Guardar cambios";
     $("#cancelar-ot").href = `#ot/${encodeURIComponent(ot.id)}`;
@@ -230,6 +233,7 @@ formOT.addEventListener("submit", async (evento) => {
     tipoDiferencia: datos.get("tipoDiferencia"),
     montoCentavos,
     motivo: String(datos.get("motivo") || "").trim(),
+    nombreOR: String(datos.get("nombreOR") || "").trim().replace(/\s+/g, " "),
   };
   const error = await validarOT(campos, otEditando?.id);
   if (error) return errorOT(error);
@@ -276,6 +280,7 @@ async function mostrarDetalle([id]) {
   dato(lista, "Estación", ot.estacion || "Sin turno");
   dato(lista, "Tipo", TIPOS_OT[ot.tipo] || ot.tipo);
   dato(lista, "Diferencia", ot.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante");
+  dato(lista, "OR que la dio", ot.nombreOR || "No registrado");
   dato(lista, "Origen", ot.origen === "api" ? "Recaudo (API)" : "Registro manual");
   if (ot.estado === "pendiente") {
     const dias = diasDesde(ot.fecha);

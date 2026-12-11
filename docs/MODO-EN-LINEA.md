@@ -92,6 +92,11 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   coordinador activo sobre **sus** auxiliares. La contraseña la genera el servidor, se
   muestra **una vez** y no se guarda. Quitar = cerrar la asignación + desactivar y bloquear
   la cuenta (sus datos se conservan). Todo queda en la auditoría (`entity = 'account'`).
+- **Nombre del OR** (migración `20261211000007`): cada OT guarda el nombre del Operador de
+  Recaudo que la entregó (`work_orders.operator_name`). Es obligatorio en la app al registrar
+  o editar una OT (también en "¿Te dieron una OT?" del turno), con sugerencias de los nombres
+  ya usados. Las OT anteriores quedan sin nombre ("No registrado"). El coordinador lo ve en
+  el detalle, lo busca en la bandeja y sale en el Excel; no lo corrige.
 - **Cumplimiento con gráfica y reporte**: el tablero muestra una barra por auxiliar
   (verde = a favor, ámbar = esperan respuesta, línea = meta 80 %), con botón Gráfica/Lista;
   tocar una barra abre sus OT. "Reporte PDF" arma una hoja con resumen, gráfica y tabla y

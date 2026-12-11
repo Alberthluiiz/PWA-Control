@@ -249,6 +249,10 @@
                     <div class="chips" id="chips-tipo-ot-turno"></div>
                   </fieldset>
                   <label class="campo">
+                    <span>Nombre del OR que te dio la OT</span>
+                    <input type="text" name="nombreOROT" maxlength="80" autocomplete="off" autocapitalize="words" list="lista-or" placeholder="Ej: nombre y apellido" />
+                  </label>
+                  <label class="campo">
                     <span>Motivo (como lo escribió el OR)</span>
                     <textarea name="motivoOT" rows="2" maxlength="300"></textarea>
                   </label>
@@ -403,6 +407,12 @@
               </span>
             </label>
 
+<label class="campo">
+              <span>Nombre del OR que te dio la OT</span>
+              <input type="text" name="nombreOR" maxlength="80" autocomplete="off" autocapitalize="words" list="lista-or" placeholder="Ej: nombre y apellido" />
+              <small class="campo-ayuda">El Operador de Recaudo que generó la OT. Te sugerimos los que ya usaste.</small>
+            </label>
+
             <label class="campo">
               <span>Motivo (como lo escribió el OR)</span>
               <textarea name="motivo" rows="3" maxlength="300"></textarea>
@@ -475,7 +485,7 @@
           <div class="tarjeta">
             <label class="buscador">
               <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <input type="search" id="coord-buscar" placeholder="Buscar por auxiliar, N.º de OT o motivo" aria-label="Buscar OT" autocomplete="off" enterkeyhint="search" />
+              <input type="search" id="coord-buscar" placeholder="Buscar por auxiliar, N.º de OT, OR o motivo" aria-label="Buscar OT" autocomplete="off" enterkeyhint="search" />
             </label>
             <label class="campo">
               <span>Auxiliar</span>
@@ -659,6 +669,9 @@
 
     <!-- Reporte para imprimir / PDF del coordinador (reporte-coordinador.js).
          En pantalla no se ve nunca: solo al imprimir. -->
+    <!-- Sugerencias para "Nombre del OR": los que el auxiliar ya escribió (ot.js) -->
+    <datalist id="lista-or"></datalist>
+
     <div id="reporte-imprimir" class="reporte-imprimir" aria-hidden="true"></div>
 
     <!-- ================= PIE DE PÁGINA ================= -->

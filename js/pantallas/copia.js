@@ -135,6 +135,7 @@ function limpiarOT(ot) {
     tipoDiferencia: ot.tipoDiferencia === "sobrante" ? "sobrante" : "faltante",
     montoCentavos: ot.montoCentavos,
     motivo: esTexto(ot.motivo, 300) ? ot.motivo : "",
+    nombreOR: esTexto(ot.nombreOR, 80) ? ot.nombreOR : "",
     estado: ot.estado,
     coordinador: esTexto(ot.coordinador, 60) ? ot.coordinador : "",
     nota: esTexto(ot.nota, 300) ? ot.nota : "",

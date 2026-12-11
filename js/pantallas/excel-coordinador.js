@@ -144,8 +144,8 @@ export function exportarCumplimiento({ filas, ots, estadoDe, anio, mes, nombreMe
   const h2 = hoja({
     titulo: `ÓRDENES DE TRABAJO · ${nombreMes.toUpperCase()}`,
     datos,
-    encabezados: ["Auxiliar", "N° OT", "Fecha", "Incidencia", "Diferencia", "Monto ($)", "Estado", "Corregida", "Motivo", "Comentario del coordinador"],
-    anchos: [26, 16, 12, 22, 12, 11, 12, 11, 34, 34],
+    encabezados: ["Auxiliar", "N° OT", "Fecha", "Incidencia", "Diferencia", "Monto ($)", "Estado", "Corregida", "OR que la dio", "Motivo", "Comentario del coordinador"],
+    anchos: [26, 16, 12, 22, 12, 11, 12, 11, 24, 34, 34],
     filas: otsOrdenadas.map((ot) => {
       const estado = estadoDe(ot);
       return [
@@ -157,6 +157,7 @@ export function exportarCumplimiento({ filas, ots, estadoDe, anio, mes, nombreMe
         [ot.amount_cents / 100, E.dinero],
         [ESTADOS_OT[estado].texto, estado === "valida" ? E.verde : estado === "no-valida" ? E.rojo : E.centrado],
         [ot.corrected ? "Sí" : "", E.centrado],
+        [ot.operator_name || "", E.texto],
         [ot.reason, E.texto],
         [ot.coordinator_comment, E.texto],
       ];

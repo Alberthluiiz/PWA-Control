@@ -102,6 +102,8 @@ function aServidor(coleccion, r) {
       difference_type: r.tipoDiferencia,
       amount_cents: r.montoCentavos,
       reason: r.motivo,
+      // Solo se manda si lo tiene: así una OT vieja sin nombre no falla
+      ...(r.nombreOR ? { operator_name: String(r.nombreOR).trim().slice(0, 80) } : {}),
     };
   }
   return { period: r.periodo, applied_date: r.fecha, amount_cents: r.montoCentavos, reference: r.referencia || "" };
@@ -172,6 +174,7 @@ function otDeServidor(f, auditoria) {
     tipoDiferencia: f.difference_type,
     montoCentavos: f.amount_cents,
     motivo: f.reason,
+    nombreOR: f.operator_name || "",
     estado: ESTADO_OT[f.status] || "pendiente",
     corregida: f.corrected,
     coordinador: nombreDe(f.reviewed_by),

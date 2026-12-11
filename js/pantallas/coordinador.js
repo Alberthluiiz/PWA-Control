@@ -120,7 +120,7 @@ function pintarBandeja() {
   // Por revisar: las más antiguas primero (las que más esperan)
   const busqueda = textoBuscable($("#coord-buscar").value.trim());
   const coincide = (ot) =>
-    !busqueda || textoBuscable(`${nombreAuxiliar(ot.auxiliary_id)} ${ot.number} ${ot.reason}`).includes(busqueda);
+    !busqueda || textoBuscable(`${nombreAuxiliar(ot.auxiliary_id)} ${ot.number} ${ot.reason} ${ot.operator_name || ""}`).includes(busqueda);
   let visibles = delAuxiliar.filter((ot) => (filtro === "todas" || estadoApp(ot) === filtro) && coincide(ot));
   pintarContadorBarra();
   if (filtro === "pendiente") visibles = [...visibles].reverse();
@@ -228,6 +228,7 @@ async function pintarDetalle(id) {
   dato(lista, "Fecha", formatearFecha(ot.ot_date));
   dato(lista, "Tipo", TIPOS_OT[ot.incident_type] || ot.incident_type);
   dato(lista, "Diferencia", ot.difference_type === "sobrante" ? "Sobrante (no se descuenta)" : "Faltante");
+  dato(lista, "OR que la dio", ot.operator_name || "No registrado");
   const turno = turnoDeOT(ot);
   if (turno) {
     const resultado = turno.result === "cuadrada" ? "Cuadrada" : `Descuadre ${turno.difference_type || ""} ${turno.amount_cents ? formatoDinero(turno.amount_cents) : ""}`.trim();
@@ -319,6 +320,10 @@ let filtroCumplimiento = "todos";
 let vistaCumplimiento = "grafica"; // "grafica" | "lista"
 let turnosDelMes = null; // lo último traído para el tablero
 let filasCumplimiento = []; // todas (sin filtro), para el Excel
+// Cada pedido al servidor lleva un número: si el coordinador cambia de mes
+// varias veces seguidas, solo se pinta la respuesta del ÚLTIMO pedido
+// (una respuesta vieja que llega tarde no pisa el mes que se está viendo).
+let pedidoCumplimiento = 0;
 
 // "2026-12" → desde "2026-12-01" hasta "2027-01-01" (sin incluir)
 function rangoDelMes(anio, mes) {
@@ -334,16 +339,18 @@ async function pintarCumplimiento(traer = true) {
   document.querySelectorAll("#cumpl-filtros .filtro").forEach((b) => b.classList.toggle("activo", b.dataset.filtro === filtroCumplimiento));
   const lista = $("#cumpl-lista");
   if (traer || !turnosDelMes) {
+    const miPedido = ++pedidoCumplimiento;
     try {
       const [nueva, turnosMes] = await Promise.all([
         cargarBandeja(usuarioActivo().id),
         turnosEntre(...rangoDelMes(mesVisible.anio, mesVisible.mes)),
       ]);
+      if (miPedido !== pedidoCumplimiento) return; // ya se pidió otro mes
       bandeja = nueva;
       turnosDelMes = turnosMes;
       mostrarError($("#cumpl-error"), null);
     } catch (error) {
-      mostrarError($("#cumpl-error"), error);
+      if (miPedido === pedidoCumplimiento) mostrarError($("#cumpl-error"), error);
       return;
     }
   }
