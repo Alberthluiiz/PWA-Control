@@ -92,6 +92,11 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   coordinador activo sobre **sus** auxiliares. La contraseña la genera el servidor, se
   muestra **una vez** y no se guarda. Quitar = cerrar la asignación + desactivar y bloquear
   la cuenta (sus datos se conservan). Todo queda en la auditoría (`entity = 'account'`).
+- **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
+  la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
+  antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no
+  se borran: al entrar se ofrece subirlos. `pwa.js` busca versión nueva cada vez que la app
+  vuelve a primer plano y, si la hay, pregunta "Actualizar ahora".
 - **Necesitan mejorar + mensajes** (migración `20261211000008`, `js/pantallas/mejorar.js`):
   sección "Mejorar" del coordinador con sus auxiliares bajo la meta del mes. Elige a quién,
   escribe un mensaje (hay ideas listas) y se agrega el porcentaje actual de cada uno. Llega

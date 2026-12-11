@@ -10,13 +10,19 @@
 //   1.4.11 → 1.5.0 porque es una mejora grande (OT, descuentos y código
 //   ordenado en módulos). 1.5.1: los sobrantes ya no se descuentan.
 //   OJO: sube también VERSION en sw.js.
-export const VERSION_APP = "1.5.1";
+//   1.6.0: versión en línea (Supabase) por defecto, coordinador, avisos,
+//   gráfica, mensajes y nuevo inicio de sesión.
+export const VERSION_APP = "1.6.0";
 
 // ¿De dónde salen los datos?
-//   "local" → del celular (localStorage), como hasta ahora.
+//   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido
+//               del usuario el 11/12/2026: que la app instalada abra la
+//               versión real). Los datos del modo local NO se borran: al
+//               entrar se ofrece subirlos. "?modo=local" vuelve al de antes.
+//   "local" → del celular (localStorage), como hasta la 1.5.1.
 //   "api"   → de nuestra API (cuando exista). Solo se cambia esta línea:
 //             las pantallas y los servicios NO se tocan.
-export const FUENTE_DATOS = "local";
+export const FUENTE_DATOS = "supabase";
 
 // Dirección de la API (se usará cuando FUENTE_DATOS sea "api")
 export const URL_API = "";
