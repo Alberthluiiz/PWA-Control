@@ -14,6 +14,7 @@
 import * as cliente from "../datos/supabase/cliente.js";
 import * as enLinea from "../datos/adaptador-supabase.js";
 import { borrarFoto } from "../datos/fotos.js";
+import { escucharAvisos } from "../datos/supabase/tiempo-real.js";
 import { usarPerfilEnLinea, usuarioActivo } from "../servicios/usuarios.js";
 import { pintarAvatar } from "../utilidades/avatar.js";
 import { refrescar, ir } from "./navegacion.js";
@@ -40,6 +41,18 @@ const REFRESCAR_CADA_MS = 2 * 60 * 1000;
 $("#texto-privacidad").textContent = "Datos protegidos: solo tú y tu coordinador los ven";
 
 /* ---------- La persona de la sesión ---------- */
+// Avisos al instante (solo auxiliares): conexión en vivo con Supabase
+let apagarEnVivo = null;
+let enVivoDe = null;
+function avisosEnVivo(perfil) {
+  const id = perfil?.rol === "av" ? perfil.id : null;
+  if (id === enVivoDe) return;
+  apagarEnVivo?.();
+  apagarEnVivo = null;
+  enVivoDe = id;
+  if (id) apagarEnVivo = escucharAvisos(id, () => enLinea.refrescar().catch(() => {}));
+}
+
 function activarPerfil() {
   const p = enLinea.perfil();
   const valido = Boolean(p && p.active && ROLES[p.role]);
@@ -48,6 +61,7 @@ function activarPerfil() {
       ? { id: p.id, nombre: p.full_name, foto: "", creado: String(p.created_at || "").slice(0, 10), usuario: p.username, rol: p.role }
       : null,
   );
+  avisosEnVivo(usuarioActivo());
   return valido;
 }
 
@@ -88,6 +102,7 @@ async function rechazarCuenta(mensaje) {
   await enLinea.borrarDatosLocales();
   await cliente.cerrarSesion();
   usarPerfilEnLinea(null);
+  avisosEnVivo(null);
   mostrarError(mensaje);
 }
 
@@ -342,6 +357,7 @@ $("#cerrar-sesion").addEventListener("click", async () => {
   for (const id of fotos) await borrarFoto(id).catch(() => {});
   await cliente.cerrarSesion();
   usarPerfilEnLinea(null);
+  avisosEnVivo(null);
   dialogoPerfil.close();
   await mostrarUsuario();
   abrirEntrar();

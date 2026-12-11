@@ -39,6 +39,10 @@ El modo se recuerda en ese celular. Los datos del modo local **no se tocan**: si
 5. **Cerrar sesión borra** la copia y la cola de esa persona en el celular (avisa antes si
    queda algo sin enviar). Así quien use el celular después no ve nada.
 
+Los **avisos del coordinador llegan al instante** (conexión en vivo con Supabase, solo los
+de esa persona). Si la conexión en vivo falla, la app igual se actualiza cada 2 minutos
+y al volver a ella.
+
 El coordinador **necesita internet** para revisar: su respuesta tiene que llegar al
 servidor al momento.
 
@@ -67,6 +71,7 @@ Pruebas: `supabase/tests/pruebas_seguridad.sql` → **37 de 37** (se deshacen so
 | `js/datos/supabase/cola.js` | Cola de envíos sin internet. |
 | `js/datos/adaptador-supabase.js` | Mismas funciones que el adaptador local, pero con copia + cola + Supabase. |
 | `js/datos/supabase/coordinador.js` | Datos del panel del coordinador. |
+| `js/datos/supabase/tiempo-real.js` | Avisos al instante (WebSocket, sin librerías). |
 | `js/pantallas/sesion.js` | Inicio de sesión, indicador de envíos, avisos, perfil. |
 | `js/pantallas/coordinador.js` | Panel del coordinador (`#coord`). |
 | `supabase/migrations/` | Esquema, permisos y correcciones (se aplican en orden). |

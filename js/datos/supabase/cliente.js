@@ -138,6 +138,9 @@ async function tokenVigente() {
   return sesion.access_token;
 }
 
+// Para la conexión en vivo (tiempo-real.js): el token vigente
+export const tokenActual = () => tokenVigente();
+
 // Cerrar sesión: se avisa al servidor si hay internet, y se borra la
 // sesión de este celular pase lo que pase.
 export async function cerrarSesion() {
