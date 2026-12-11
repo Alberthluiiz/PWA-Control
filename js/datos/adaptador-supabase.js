@@ -483,6 +483,7 @@ export async function borrarDatosLocales() {
    - El id viejo queda guardado en legacy_id.
    - Las OT llegan PENDIENTES: solo el coordinador las revisa.
    - Las fotos no se suben (siguen en el celular).
+   - Un descuadre sin tipo o sin monto NO se sube (el servidor lo exige).
    - No se borra nada del modo local.
    - Lo que el servidor no aceptaría se devuelve en "problemas". */
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
@@ -528,25 +529,26 @@ export async function subirRegistrosLocales(viejos) {
     let problema = problemaDeFecha(t.fecha);
     if (!problema && !codigoDeEstacion(t.estacion)) problema = `estación desconocida (${t.estacion || "vacía"})`;
     if (!problema && !["fijo", "reserva"].includes(t.turno)) problema = "tipo de turno desconocido";
+    const noCuadro = t.resultado === "no-cuadrada";
+    // Un descuadre siempre lleva tipo y monto (migración 20261211000004)
+    if (!problema && noCuadro && !["faltante", "sobrante"].includes(t.tipoDiferencia)) problema = "descuadre sin indicar faltante o sobrante";
+    if (!problema && noCuadro && !montoValido(t.montoCentavos)) problema = "descuadre sin monto";
     if (problema) {
       resultado.problemas.push(`${nombre}: ${problema}`);
       continue;
     }
-    const noCuadro = t.resultado === "no-cuadrada";
-    const monto = noCuadro && montoValido(t.montoCentavos) ? t.montoCentavos : null;
     const registro = {
       ...base(id, t.id),
       fecha: t.fecha,
       estacion: t.estacion,
       turno: t.turno,
       resultado: noCuadro ? "no-cuadrada" : "cuadrada",
-      tipoDiferencia: noCuadro && ["faltante", "sobrante"].includes(t.tipoDiferencia) ? t.tipoDiferencia : undefined,
-      montoCentavos: monto ?? undefined,
+      tipoDiferencia: noCuadro ? t.tipoDiferencia : undefined,
+      montoCentavos: noCuadro ? t.montoCentavos : undefined,
       observacion: String(t.observacion || "").slice(0, 500),
     };
     for (const [campo, valor] of Object.entries(registro)) if (valor === undefined) delete registro[campo];
     const fila = aServidor("turnos", registro);
-    if (fila.amount_cents !== null && !fila.difference_type) fila.amount_cents = null; // monto sin tipo: no se puede saber
     idDeTurno.set(String(t.id), id);
     nuevos.push(["turnos", registro, fila]);
   }

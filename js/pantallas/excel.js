@@ -18,6 +18,8 @@ import { crearZip } from "../utilidades/zip.js";
 import { descargarArchivo } from "../utilidades/descargar.js";
 import { fechaDeHoy, formatearFecha, mesesCompletos } from "../utilidades/fechas.js";
 import { mismoId } from "../utilidades/ids.js";
+import { EN_LINEA } from "../datos/modo.js";
+import { resumenConOT } from "../servicios/cumplimiento.js";
 
 /* ---------- 1. Ayudas para escribir XML ---------- */
 // Escapar texto: "<", "&" y comillas romperían el XML
@@ -142,9 +144,11 @@ async function exportarExcel(boton) {
 
   boton.disabled = true; // mientras se preparan las fotos
   try {
-    const resumen = resumenMes(turnos);
     const descuentos = await calcularMes(anio, mes);
     const todasOT = await misOT();
+    // Modo en línea: la misma fórmula del tablero del coordinador (y del
+    // Inicio). Modo local: la de siempre, cuadrados ÷ total.
+    const resumen = EN_LINEA ? resumenConOT(turnos, todasOT) : resumenMes(turnos);
     const fotos = await Promise.all(turnos.map(fotoParaExcel));
 
     // b) Filas de la hoja. Cada fila: { numero, alto?, celdas: [xml...] }
@@ -222,12 +226,20 @@ async function exportarExcel(boton) {
     // c) Resúmenes al final, uno al lado del otro:
     //    eficiencia en A..C y descuentos en E..G
     const FILA_RESUMEN = ultimaFilaDatos + 2;
-    const eficiencia = [
-      ["Turnos", resumen.total],
-      ["Cuadrados", resumen.cuadrados],
-      ["Descuadres", resumen.descuadres],
-      ["Eficiencia", formatoPorcentaje(resumen.porcentaje)],
-    ];
+    const eficiencia = EN_LINEA
+      ? [
+          ["Turnos", resumen.total],
+          ["A favor (cuadrados + OT validada)", resumen.cuadrados],
+          ["En contra", resumen.descuadres],
+          ["Esperan al coordinador", resumen.enEspera],
+          ["Eficiencia", formatoPorcentaje(resumen.porcentaje)],
+        ]
+      : [
+          ["Turnos", resumen.total],
+          ["Cuadrados", resumen.cuadrados],
+          ["Descuadres", resumen.descuadres],
+          ["Eficiencia", formatoPorcentaje(resumen.porcentaje)],
+        ];
     const dinero = [
       ["A descontar", descuentos.aDescontar],
       ["En revisión (OT pendiente)", descuentos.enRevision],

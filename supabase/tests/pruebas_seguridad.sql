@@ -8,6 +8,7 @@
 -- El mensaje debe decir "N de N correctas".
 -- Resultado al crear el esquema (11/12/2026): 34 de 34 correctas.
 -- Con la migración 20261211000003 (coordinador desactivado): 37 de 37.
+-- Con la migración 20261211000004 (descuadre siempre con monto): 38 de 38.
 -- =========================================================
 do $prueba$
 declare
@@ -91,7 +92,9 @@ declare
       $$with u as (update public.profiles set active=false where id=':cv_a' returning 1) select count(*)=1 from u$$],
     array['36 Coordinador desactivado ya NO ve los turnos de su auxiliar','cv_a','bool', $$select count(*)=0 from public.shifts where id=':s1'$$],
     array['37 Coordinador desactivado NO puede revisar OT','cv_a','falla',
-      $$select public.review_work_order(':o1','no_validada','x',4)$$]
+      $$select public.review_work_order(':o1','no_validada','x',4)$$],
+    array['38 Descuadre sin monto rechazado aunque traiga legacy_id','av1','falla',
+      $$insert into public.shifts(id,shift_date,station_code,shift_type,result,legacy_id) values (gen_random_uuid(),current_date-1,'RE','fijo','no_cuadrada','viejo-1')$$]
   ];
 begin
   insert into auth.users (id, instance_id, aud, role, email)

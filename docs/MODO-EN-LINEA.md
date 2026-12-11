@@ -59,7 +59,7 @@ este celular*):
 4. Las OT llegan **pendientes** (el historial dice qué estado tenían en el celular).
 5. **No se suben las fotos** y **no se borra nada** del modo local.
 6. Lo que el servidor no aceptaría (estación desconocida, número de OT con otro formato,
-   fecha futura…) se lista y queda en el celular.
+   fecha futura, **descuadre sin monto**…) se lista y queda en el celular.
 
 ## 4. Reglas que hace cumplir la base de datos
 
@@ -71,11 +71,12 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
 - Una OT ya revisada (y el turno ligado a ella) **ya no la puede editar** el auxiliar.
 - **Nada se borra**: eliminar = anular con motivo. Todo cambio queda en la **auditoría**
   (quién, cuándo, antes/después, comentario).
-- No se aceptan fechas futuras ni descuadres sin monto.
+- No se aceptan fechas futuras ni descuadres sin tipo o sin monto (tampoco en lo subido
+  desde la versión local: migración `20261211000004`).
 - Una cuenta **desactivada** pierde el acceso a los datos al momento.
 - Faltante se descuenta; **sobrante NO se descuenta** (igual que la versión 1.5.1).
 
-Pruebas: `supabase/tests/pruebas_seguridad.sql` → **37 de 37** (se deshacen solas).
+Pruebas: `supabase/tests/pruebas_seguridad.sql` → **38 de 38** (se deshacen solas).
 
 ## 5. Cumplimiento del mes (tablero del coordinador)
 
@@ -98,7 +99,7 @@ cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de tu
 
 El **Inicio del auxiliar** (modo en línea) usa esta misma fórmula, así los dos ven el
 mismo porcentaje. En el modo local (v1.5.1) sigue la de siempre: cuadrados ÷ total.
-El Excel del auxiliar todavía muestra la fórmula anterior.
+Su Excel del mes también (filas "A favor", "En contra" y "Esperan al coordinador").
 
 ## 6. Archivos
 
