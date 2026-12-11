@@ -731,6 +731,31 @@
       <button type="button" class="boton-texto" id="cerrar-avisos">Cerrar</button>
     </dialog>
 
+    <!-- ================= SUBIR REGISTROS DE LA VERSIÓN LOCAL (en línea) =================
+         Ver pantallas/subir-local.js -->
+    <dialog id="dialogo-subir" class="dialogo" aria-labelledby="subir-titulo">
+      <h2 id="subir-titulo">Tus registros de este celular</h2>
+      <p class="dialogo-texto">
+        Este celular tiene registros de la versión anterior, guardados solo aquí.
+        Súbelos a tu cuenta para que tu coordinador los vea.
+      </p>
+      <label class="campo">
+        <span>¿Cuál perfil es el tuyo?</span>
+        <select id="subir-perfil"></select>
+      </label>
+      <p class="dialogo-texto" id="subir-resumen"></p>
+      <ul class="dialogo-ayuda subir-notas">
+        <li>Sube solo los registros del perfil que elijas, a tu cuenta.</li>
+        <li>Las OT llegan <strong>pendientes</strong>: tu coordinador las revisa.</li>
+        <li>Las fotos de comprobantes no se suben (siguen en este celular).</li>
+        <li>No se borra nada de este celular. Si lo subes dos veces, no se repite.</li>
+      </ul>
+      <p class="dialogo-texto" id="subir-resultado" role="status" hidden></p>
+      <ul class="lista-avisos" id="subir-problemas" hidden></ul>
+      <button type="button" class="boton-principal" id="subir-confirmar">Subir mis registros</button>
+      <button type="button" class="boton-texto" id="subir-cerrar">Ahora no</button>
+    </dialog>
+
     <!-- ================= REGISTRO / EDITAR PERFIL ================= -->
     <dialog id="dialogo-registro" class="dialogo" aria-labelledby="registro-titulo">
       <form id="form-registro">
@@ -830,6 +855,7 @@
           de la app, "Restaurar copia" agrega lo que falta sin borrar nada.
         </p>
       </section>
+      <button type="button" class="boton-secundario boton-ancho" id="abrir-subir" hidden>Subir registros de este celular</button>
       <button type="button" class="boton-secundario boton-ancho boton-salir" id="cerrar-sesion">Cerrar sesión</button>
       <button type="button" class="boton-texto boton-eliminar" id="eliminar-perfil">Eliminar perfil</button>
       <button type="button" class="boton-texto" id="cerrar-perfil">Cerrar</button>

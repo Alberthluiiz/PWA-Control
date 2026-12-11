@@ -46,6 +46,21 @@ y al volver a ella.
 El coordinador **necesita internet** para revisar: su respuesta tiene que llegar al
 servidor al momento.
 
+### Subir los registros de la versión local
+
+Si el celular tiene datos del modo local (v1.5.1), al entrar en línea el auxiliar ve
+**"Tus registros de este celular"** (una vez; después, en Perfil → *Subir registros de
+este celular*):
+
+1. Elige **cuál perfil local es el suyo** (un celular puede tener varios) y confirma.
+2. Se suben turnos, OT y descuentos de ese perfil **a su cuenta**, con el id viejo en
+   `legacy_id`.
+3. **Sin duplicados**: cada registro viejo recibe siempre el mismo id; subir otra vez no repite.
+4. Las OT llegan **pendientes** (el historial dice qué estado tenían en el celular).
+5. **No se suben las fotos** y **no se borra nada** del modo local.
+6. Lo que el servidor no aceptaría (estación desconocida, número de OT con otro formato,
+   fecha futura…) se lista y queda en el celular.
+
 ## 4. Reglas que hace cumplir la base de datos
 
 Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
@@ -96,6 +111,7 @@ El Excel del auxiliar todavía muestra la fórmula anterior.
 | `js/datos/supabase/coordinador.js` | Datos del panel del coordinador. |
 | `js/datos/supabase/tiempo-real.js` | Avisos al instante (WebSocket, sin librerías). |
 | `js/pantallas/sesion.js` | Inicio de sesión, indicador de envíos, avisos, perfil. |
+| `js/pantallas/subir-local.js` | Subir los registros de la versión local a la cuenta. |
 | `js/pantallas/coordinador.js` | Panel del coordinador (`#coord`) y tablero (`#coord/cumplimiento`). |
 | `js/servicios/cumplimiento.js` | Fórmula de cumplimiento del mes. |
 | `js/pantallas/excel-coordinador.js` | Excel del tablero (aparte del Excel del auxiliar). |
@@ -118,6 +134,6 @@ El Excel del auxiliar todavía muestra la fórmula anterior.
       "Allow new users to sign up") y **activar la protección de contraseñas filtradas**
       (Authentication → Policies / Password security).
 - [ ] Borrar las cuentas de prueba `av_prueba` y `cv_prueba`.
-- [ ] Decidir si se pasan los datos que ya tiene cada celular (modo local) a la base central.
+- [x] Subir los datos que ya tiene cada celular (botón "Subir mis registros").
 - [ ] Probar en celulares reales (Android y iPhone).
 - [ ] Publicar (Netlify) solo con autorización.

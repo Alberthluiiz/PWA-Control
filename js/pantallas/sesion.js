@@ -19,6 +19,7 @@ import { usarPerfilEnLinea, usuarioActivo } from "../servicios/usuarios.js";
 import { pintarAvatar } from "../utilidades/avatar.js";
 import { refrescar, ir } from "./navegacion.js";
 import "./coordinador.js"; // registra la vista #coord (panel del coordinador)
+import { ofrecerSubida, hayDatosLocales } from "./subir-local.js";
 
 const $ = (selector) => document.querySelector(selector);
 const dialogoSesion = $("#dialogo-sesion");
@@ -125,6 +126,7 @@ formSesion.addEventListener("submit", async (evento) => {
     activarPerfil();
     dialogoSesion.close();
     await mostrarUsuario();
+    ofrecerSubida(); // ¿hay registros de la versión local para subir?
   } catch (error) {
     mostrarError(
       error.tipo === "sin-conexion"
@@ -335,6 +337,7 @@ function abrirPerfil() {
   $("#editar-perfil").hidden = true;
   $("#eliminar-perfil").hidden = true;
   $("#guardar-copia").closest("section").hidden = true;
+  $("#abrir-subir").hidden = !hayDatosLocales();
   // Los recordatorios de "registrar mi turno" son del auxiliar
   $('[data-recordatorio="turno"]').closest("section").hidden = esCoordinador(perfil);
   dialogoPerfil.showModal();

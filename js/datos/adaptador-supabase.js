@@ -27,7 +27,7 @@
 import * as cliente from "./supabase/cliente.js";
 import { crearCola, almacenIndexedDB, sincronizarSolo } from "./supabase/cola.js";
 import { nuevoId, mismoId } from "../utilidades/ids.js";
-import { ahoraISO } from "../utilidades/fechas.js";
+import { ahoraISO, fechaDeHoy, formatearFecha } from "../utilidades/fechas.js";
 
 const TABLA = { turnos: "shifts", ot: "work_orders", descuentos: "discounts_applied" };
 const COLECCION_DE_TABLA = Object.fromEntries(Object.entries(TABLA).map(([c, t]) => [t, c]));
@@ -472,4 +472,146 @@ export async function borrarDatosLocales() {
   if (id) localStorage.removeItem(claveCopia(id));
   if (base) await base.borrarTodo();
   return conFoto;
+}
+
+/* =================== SUBIR LOS DATOS DE LA VERSIÓN LOCAL ===================
+   Los turnos, OT y descuentos que la persona guardó en el modo local
+   (v1.5.1) se pasan a SU cuenta. Lo usa pantallas/subir-local.js.
+   - Sin duplicados: cada registro viejo recibe SIEMPRE el mismo id
+     (sale de un SHA-256 de la cuenta + el id viejo). Subir dos veces, o
+     reintentar tras un corte, no crea copias: si ya está, se salta.
+   - El id viejo queda guardado en legacy_id.
+   - Las OT llegan PENDIENTES: solo el coordinador las revisa.
+   - Las fotos no se suben (siguen en el celular).
+   - No se borra nada del modo local.
+   - Lo que el servidor no aceptaría se devuelve en "problemas". */
+const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
+const TIPOS_DE_OT = ["apertura", "recarga", "cashtoday", "no-autorizada", "anulacion", "otro"];
+
+async function idFijo(coleccion, idViejo) {
+  const texto = new TextEncoder().encode(`pwa-control:${usuarioId}:${coleccion}:${idViejo}`);
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", texto)).slice(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x50; // formato UUID (versión 5, basado en un nombre)
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+function problemaDeFecha(fecha) {
+  if (!FECHA_VALIDA.test(fecha || "")) return "fecha no válida";
+  if (fecha < "2024-01-01") return "fecha anterior a 2024";
+  if (fecha > fechaDeHoy()) return "fecha futura";
+  return null;
+}
+const montoValido = (m) => Number.isInteger(m) && m >= 1 && m <= 10000000;
+
+// viejos: { turnos: [...], ot: [...], descuentos: [...] } con los campos
+// del modo local. Devuelve { subidos: {turnos, ot, descuentos}, yaEstaban, problemas: [texto] }
+export async function subirRegistrosLocales(viejos) {
+  if (!copia || !cola) throw aviso("Inicia sesión para subir tus registros.");
+  const resultado = { subidos: { turnos: 0, ot: 0, descuentos: 0 }, yaEstaban: 0, problemas: [] };
+  const existe = (coleccion, id) => lista(coleccion).some((r) => mismoId(r.id, id));
+  const ahora = ahoraISO();
+  const nuevos = []; // [coleccion, registro, fila]
+  const idDeTurno = new Map(); // id viejo → id nuevo (para ligar las OT)
+
+  const base = (id, idViejo) => ({ id, usuarioId, origen: "importado", idExterno: String(idViejo), creado: ahora, actualizado: ahora, _version: 1, _sync: "pendiente" });
+
+  for (const t of viejos.turnos || []) {
+    const id = await idFijo("turnos", t.id);
+    const nombre = `Turno del ${formatearFecha(t.fecha)}`;
+    if (existe("turnos", id)) {
+      idDeTurno.set(String(t.id), id);
+      resultado.yaEstaban++;
+      continue;
+    }
+    let problema = problemaDeFecha(t.fecha);
+    if (!problema && !codigoDeEstacion(t.estacion)) problema = `estación desconocida (${t.estacion || "vacía"})`;
+    if (!problema && !["fijo", "reserva"].includes(t.turno)) problema = "tipo de turno desconocido";
+    if (problema) {
+      resultado.problemas.push(`${nombre}: ${problema}`);
+      continue;
+    }
+    const noCuadro = t.resultado === "no-cuadrada";
+    const monto = noCuadro && montoValido(t.montoCentavos) ? t.montoCentavos : null;
+    const registro = {
+      ...base(id, t.id),
+      fecha: t.fecha,
+      estacion: t.estacion,
+      turno: t.turno,
+      resultado: noCuadro ? "no-cuadrada" : "cuadrada",
+      tipoDiferencia: noCuadro && ["faltante", "sobrante"].includes(t.tipoDiferencia) ? t.tipoDiferencia : undefined,
+      montoCentavos: monto ?? undefined,
+      observacion: String(t.observacion || "").slice(0, 500),
+    };
+    for (const [campo, valor] of Object.entries(registro)) if (valor === undefined) delete registro[campo];
+    const fila = aServidor("turnos", registro);
+    if (fila.amount_cents !== null && !fila.difference_type) fila.amount_cents = null; // monto sin tipo: no se puede saber
+    idDeTurno.set(String(t.id), id);
+    nuevos.push(["turnos", registro, fila]);
+  }
+
+  for (const o of viejos.ot || []) {
+    const id = await idFijo("ot", o.id);
+    const numero = `OT-${String(o.numero || "").replace(/^\s*ot[\s-]*/i, "").trim().toUpperCase()}`; // como servicios/ot.js
+    const nombre = `OT ${o.numero || "sin número"}`;
+    if (existe("ot", id)) {
+      resultado.yaEstaban++;
+      continue;
+    }
+    let problema = problemaDeFecha(o.fecha);
+    if (!problema && !/^OT-[A-Z0-9]{3,20}$/.test(numero)) problema = "número de OT con formato no válido (debe ser OT- y de 3 a 20 letras o números)";
+    if (!problema && !TIPOS_DE_OT.includes(o.tipo)) problema = "tipo de incidencia desconocido";
+    if (!problema && !["faltante", "sobrante"].includes(o.tipoDiferencia)) problema = "falta indicar faltante o sobrante";
+    if (!problema && !montoValido(o.montoCentavos)) problema = "monto no válido";
+    if (!problema && !String(o.motivo || "").trim()) problema = "falta el motivo";
+    if (problema) {
+      resultado.problemas.push(`${nombre}: ${problema}`);
+      continue;
+    }
+    const antes = { valida: "Válida", "no-valida": "No válida" }[o.estado];
+    const registro = {
+      ...base(id, o.id),
+      numero,
+      fecha: o.fecha,
+      turnoId: (o.turnoId !== null && o.turnoId !== undefined && idDeTurno.get(String(o.turnoId))) || null,
+      tipo: o.tipo,
+      tipoDiferencia: o.tipoDiferencia,
+      montoCentavos: o.montoCentavos,
+      motivo: String(o.motivo).trim().slice(0, 500),
+      // Llega PENDIENTE aunque en el celular dijera otra cosa
+      estado: "pendiente", corregida: false, coordinador: "", nota: "", fechaRespuesta: null,
+      historial: [{ estado: "pendiente", fecha: ahora, coordinador: "", nota: `Subida desde la versión anterior${antes ? ` (en el celular decía: ${antes})` : ""}` }],
+    };
+    nuevos.push(["ot", registro, aServidor("ot", registro)]);
+  }
+
+  for (const d of viejos.descuentos || []) {
+    const id = await idFijo("descuentos", d.id);
+    const nombre = `Descuento del ${formatearFecha(d.fecha)}`;
+    if (existe("descuentos", id)) {
+      resultado.yaEstaban++;
+      continue;
+    }
+    let problema = /^\d{4}-(0[1-9]|1[0-2])$/.test(d.periodo || "") ? FECHA_VALIDA.test(d.fecha || "") ? null : "fecha no válida" : "mes no válido";
+    if (!problema && !montoValido(d.montoCentavos)) problema = "monto no válido";
+    if (problema) {
+      resultado.problemas.push(`${nombre}: ${problema}`);
+      continue;
+    }
+    const registro = { ...base(id, d.id), periodo: d.periodo, fecha: d.fecha, montoCentavos: d.montoCentavos, referencia: String(d.referencia || "").slice(0, 60) };
+    nuevos.push(["descuentos", registro, aServidor("descuentos", registro)]);
+  }
+
+  // En orden: turnos, OT (que apuntan a turnos) y descuentos
+  for (const [coleccion, registro, fila] of nuevos) {
+    lista(coleccion).push(registro);
+    guardarCopia();
+    await cola.insertar(TABLA[coleccion], registro.id, { ...fila, legacy_id: String(registro.idExterno).slice(0, 60) });
+    resultado.subidos[coleccion]++;
+  }
+  avisar("datos-actualizados");
+  avisar("sync-estado");
+  empujar();
+  return resultado;
 }
