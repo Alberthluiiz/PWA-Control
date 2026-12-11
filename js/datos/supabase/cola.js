@@ -199,9 +199,24 @@ export function crearCola(almacen, { cliente = clienteReal, ahora = () => Date.n
     return { enviadas, resumen };
   }
 
-  // Una sola sincronización a la vez: si ya hay una, se devuelve esa
+  // Una sola sincronización a la vez. Si piden otra mientras una está en
+  // curso (ej: el turno se está enviando y se guarda su OT), al terminar se
+  // da UNA vuelta más para que lo nuevo no espere al siguiente envío.
+  let otraVuelta = null;
   function sincronizar(opciones) {
-    enCurso ??= procesar(opciones).finally(() => (enCurso = null));
+    if (enCurso) {
+      otraVuelta = { forzar: Boolean(otraVuelta?.forzar || opciones?.forzar) };
+      return enCurso;
+    }
+    enCurso = (async () => {
+      let resultado = await procesar(opciones);
+      while (otraVuelta) {
+        const siguiente = otraVuelta;
+        otraVuelta = null;
+        resultado = await procesar(siguiente);
+      }
+      return resultado;
+    })().finally(() => (enCurso = null));
     return enCurso;
   }
 

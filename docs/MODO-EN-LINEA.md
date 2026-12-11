@@ -12,7 +12,7 @@ para que el **coordinador** pueda revisar y responder las OT desde su propia cue
 | Quién | Qué hace |
 |---|---|
 | **Auxiliar de venta (AV)** | Registra turnos, OT y descuentos (también **sin internet**). Ve la respuesta del coordinador y recibe avisos. |
-| **Coordinador (CV)** | Ve solo a **sus** auxiliares. Valida, no valida (con motivo), comenta o corrige OT. |
+| **Coordinador (CV)** | Ve solo a **sus** auxiliares. Valida, no valida (con motivo), comenta o corrige OT. Recibe un aviso al instante cuando uno de sus auxiliares registra un descuadre o una OT. |
 | **Administrador** | Crea las cuentas y asigna auxiliares a coordinadores (`supabase/admin/cuentas.sql`). |
 
 ## 2. Cómo activarlo (solo para probar)
@@ -39,8 +39,17 @@ El modo se recuerda en ese celular. Los datos del modo local **no se tocan**: si
 5. **Cerrar sesión borra** la copia y la cola de esa persona en el celular (avisa antes si
    queda algo sin enviar). Así quien use el celular después no ve nada.
 
-Los **avisos del coordinador llegan al instante** (conexión en vivo con Supabase, solo los
-de esa persona). Si la conexión en vivo falla, la app igual se actualiza cada 2 minutos
+**Registrar un turno:** al guardar aparece "Turno registrado" y se va solo a los 2 segundos.
+Si **no cuadró**, la app pregunta **"¿Te dieron una OT por este descuadre?"**:
+- **No tengo OT** → se guarda solo el turno con su faltante o sobrante (y su monto).
+- **Sí, tengo OT** → se escriben número, tipo de incidencia y motivo, y la OT se guarda
+  **junto con el turno** (misma fecha, diferencia y monto), pendiente de revisión.
+
+Los **avisos llegan al instante** a los dos lados (conexión en vivo con Supabase, solo los
+de esa persona): el auxiliar recibe la respuesta del coordinador, y el coordinador recibe
+"X registró un faltante/sobrante de $…" y "X registró la OT-… Espera tu revisión"
+(migración `20261211000005`; un turno cuadrado no genera aviso, ni lo subido de la versión
+local). Si la conexión en vivo falla, la app igual se actualiza cada 2 minutos
 y al volver a ella.
 
 El coordinador **necesita internet** para revisar: su respuesta tiene que llegar al
@@ -76,7 +85,7 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
 - Una cuenta **desactivada** pierde el acceso a los datos al momento.
 - Faltante se descuenta; **sobrante NO se descuenta** (igual que la versión 1.5.1).
 
-Pruebas: `supabase/tests/pruebas_seguridad.sql` → **38 de 38** (se deshacen solas).
+Pruebas: `supabase/tests/pruebas_seguridad.sql` → **43 de 43** (se deshacen solas).
 
 ## 5. Cumplimiento del mes (tablero del coordinador)
 

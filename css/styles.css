@@ -2147,3 +2147,47 @@ body.rol-coordinador {
   margin-bottom: 1rem;
   text-align: left;
 }
+
+/* ---------- Mensaje breve ("Turno registrado"): utilidades/mensaje-breve.js ---------- */
+.mensaje-breve {
+  position: fixed;
+  left: 50%;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); /* encima de la barra de abajo */
+  z-index: 60;
+  max-width: calc(100% - 2rem);
+  padding: 0.75rem 1.25rem;
+  border-radius: 50rem;
+  background: #059669;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.mensaje-breve::before {
+  content: "✓ ";
+}
+.mensaje-breve.visible {
+  animation: mensaje-entra 0.2s ease-out, mensaje-sale 0.3s ease-in 1.7s forwards;
+}
+@keyframes mensaje-entra {
+  from { opacity: 0; transform: translate(-50%, 0.75rem); }
+}
+@keyframes mensaje-sale {
+  to { opacity: 0; transform: translate(-50%, 0.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mensaje-breve.visible { animation: none; }
+}
+
+/* ---------- ¿Hubo OT? dentro del turno ---------- */
+.ot-en-turno,
+.campos-ot-turno {
+  display: grid;
+  gap: 0.9rem;
+}
+.ot-en-turno[hidden],
+.campos-ot-turno[hidden] {
+  display: none;
+}

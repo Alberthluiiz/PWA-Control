@@ -197,6 +197,7 @@ function avisoDeServidor(f) {
     tipo: f.kind,
     mensaje: f.message,
     otId: f.work_order_id,
+    turnoId: f.shift_id || null,
     actor: nombreDe(f.actor_id),
     fecha: f.created_at,
     leido: Boolean(f.read_at),

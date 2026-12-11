@@ -9,6 +9,7 @@
 -- Resultado al crear el esquema (11/12/2026): 34 de 34 correctas.
 -- Con la migración 20261211000003 (coordinador desactivado): 37 de 37.
 -- Con la migración 20261211000004 (descuadre siempre con monto): 38 de 38.
+-- Con la migración 20261211000005 (avisos al coordinador): 43 de 43.
 -- =========================================================
 do $prueba$
 declare
@@ -94,7 +95,18 @@ declare
     array['37 Coordinador desactivado NO puede revisar OT','cv_a','falla',
       $$select public.review_work_order(':o1','no_validada','x',4)$$],
     array['38 Descuadre sin monto rechazado aunque traiga legacy_id','av1','falla',
-      $$insert into public.shifts(id,shift_date,station_code,shift_type,result,legacy_id) values (gen_random_uuid(),current_date-1,'RE','fijo','no_cuadrada','viejo-1')$$]
+      $$insert into public.shifts(id,shift_date,station_code,shift_type,result,legacy_id) values (gen_random_uuid(),current_date-1,'RE','fijo','no_cuadrada','viejo-1')$$],
+    -- Migración 005: avisos al coordinador
+    array['39 Coordinador recibe el aviso del descuadre de SU auxiliar','cv_a','bool',
+      $$select exists (select 1 from public.notifications where kind='descuadre' and shift_id=':s1' and recipient_id=':cv_a')$$],
+    array['40 Coordinador recibe el aviso de la OT nueva de SU auxiliar','cv_a','bool',
+      $$select exists (select 1 from public.notifications where kind='nueva_ot' and work_order_id=':o1')$$],
+    array['41 Otro coordinador NO recibe avisos de auxiliares ajenos','sistema','bool',
+      $$select not exists (select 1 from public.notifications where recipient_id=':cv_b' and actor_id=':av1')$$],
+    array['42 AV no puede consultar quiénes son los coordinadores (función interna)','av1','falla',
+      $$select * from public.current_coordinators(':av1')$$],
+    array['43 AV no puede fabricar un aviso para su coordinador','av1','falla',
+      $$insert into public.notifications(recipient_id,kind,message) values (':cv_a','nueva_ot','falso')$$]
   ];
 begin
   insert into auth.users (id, instance_id, aud, role, email)

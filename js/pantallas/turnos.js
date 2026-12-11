@@ -11,7 +11,8 @@ import {
   ESTACIONES, turnosDelMes, obtenerTurno, ordenarRecientes,
   validarTurno, guardarTurno, eliminarTurno,
 } from "../servicios/turnos.js";
-import { misOT, otDelTurno, ESTADOS_OT } from "../servicios/ot.js";
+import { misOT, otDelTurno, ESTADOS_OT, TIPOS_OT, normalizarNumero, validarOT, crearOT } from "../servicios/ot.js";
+import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 import { leerFoto } from "../datos/fotos.js";
 import { fechaDeHoy, formatearFecha } from "../utilidades/fechas.js";
 import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
@@ -60,11 +61,30 @@ inputFecha.addEventListener("input", mostrarFechaElegida);
 inputFecha.addEventListener("focus", () => (inputFecha.max = fechaDeHoy()));
 
 // "No cuadrada" muestra el bloque de diferencia (faltante/sobrante + monto)
+// y, en un turno nuevo, la pregunta "¿Te dieron una OT?"
+const otEnTurno = $("#ot-en-turno");
+const camposOT = $("#campos-ot-turno");
 function actualizarBloqueDiferencia() {
   bloqueDiferencia.hidden = form.elements.resultado.value !== "no-cuadrada";
+  otEnTurno.hidden = Boolean(turnoEditando); // al editar, sus OT se ven abajo
+  camposOT.hidden = form.elements.tieneOT.value !== "si";
 }
 form.addEventListener("change", (evento) => {
-  if (evento.target.name === "resultado") actualizarBloqueDiferencia();
+  if (evento.target.name === "resultado" || evento.target.name === "tieneOT") actualizarBloqueDiferencia();
+});
+
+// Chips del tipo de incidencia (los mismos de la pantalla de OT)
+Object.entries(TIPOS_OT).forEach(([clave, texto]) => {
+  const label = document.createElement("label");
+  label.className = "chip";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "tipoOT";
+  radio.value = clave;
+  const span = document.createElement("span");
+  span.textContent = texto;
+  label.append(radio, span);
+  $("#chips-tipo-ot-turno").appendChild(label);
 });
 
 function mostrarError(mensaje) {
@@ -115,6 +135,7 @@ async function empezarEdicion(id) {
   const susOT = await otDelTurno(turno.id);
   limpiarFormulario();
   turnoEditando = turno.id;
+  otEnTurno.hidden = true;
 
   inputFecha.value = turno.fecha;
   mostrarFechaElegida();
@@ -231,20 +252,52 @@ form.addEventListener("submit", async (evento) => {
   }
   const error = validarTurno(campos);
   if (error) return mostrarError(error);
+
+  // Turno nuevo con descuadre: ¿hubo OT? (con OT se guarda junto al turno)
+  const eraNuevo = !turnoEditando;
+  let otNueva = null;
+  if (eraNuevo && noCuadro) {
+    const tieneOT = datos.get("tieneOT");
+    if (!tieneOT) return mostrarError("Indica si te dieron una OT por este descuadre.");
+    if (tieneOT === "si") {
+      otNueva = {
+        numero: normalizarNumero(datos.get("numeroOT")),
+        fecha: campos.fecha,
+        turnoId: null,
+        estacion: campos.estacion,
+        tipo: datos.get("tipoOT"),
+        tipoDiferencia: campos.tipoDiferencia,
+        montoCentavos: campos.montoCentavos,
+        motivo: String(datos.get("motivoOT") || "").trim(),
+      };
+      const errorOT = await validarOT(otNueva);
+      if (errorOT) return mostrarError(errorOT);
+    }
+  }
   mostrarError("");
 
   botonGuardar.disabled = true;
   try {
-    const eraNuevo = !turnoEditando;
     const { turno, errorFoto } = await guardarTurno(campos, turnoEditando, { nueva: fotoNueva, quitada: fotoQuitada });
     if (errorFoto) alert("El turno se guardó, pero no se pudo guardar la foto del comprobante.");
+
+    let errorOT = null;
+    if (otNueva) {
+      try {
+        await crearOT({ ...otNueva, turnoId: turno.id });
+      } catch (e) {
+        errorOT = e;
+      }
+    }
 
     limpiarFormulario();
     irAlMes(turno.fecha); // mostrar el mes del turno guardado
     filtro = "todos";
+    mostrarMensaje(!eraNuevo ? "Turno actualizado" : otNueva && !errorOT ? "Turno y OT registrados" : "Turno registrado");
 
-    // Un descuadre nuevo: ¿registrar su OT de una vez?
-    if (eraNuevo && noCuadro && confirm("Turno guardado.\n¿El Operador de Recaudo te dio una OT por este descuadre? Toca Aceptar para registrarla ahora.")) {
+    if (errorOT) {
+      // El turno quedó guardado; la OT se puede volver a intentar desde su pantalla
+      alert(`El turno se guardó, pero la OT no: ${errorOT.message}\nRevisa los datos y regístrala de nuevo.`);
       ir(`#ot/nueva/${encodeURIComponent(turno.id)}`);
       return;
     }

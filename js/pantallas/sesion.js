@@ -46,12 +46,18 @@ $("#texto-privacidad").textContent = "Datos protegidos: solo tú y tu coordinado
 let apagarEnVivo = null;
 let enVivoDe = null;
 function avisosEnVivo(perfil) {
-  const id = perfil?.rol === "av" ? perfil.id : null;
+  const id = perfil?.id || null; // auxiliar y coordinador reciben avisos al instante
   if (id === enVivoDe) return;
   apagarEnVivo?.();
   apagarEnVivo = null;
   enVivoDe = id;
-  if (id) apagarEnVivo = escucharAvisos(id, () => enLinea.refrescar().catch(() => {}));
+  if (id) {
+    apagarEnVivo = escucharAvisos(id, async () => {
+      await enLinea.refrescar().catch(() => {});
+      // El coordinador mirando su bandeja: que aparezca lo nuevo sin tocar nada
+      if (esCoordinador(usuarioActivo()) && location.hash.startsWith("#coord")) refrescar();
+    });
+  }
 }
 
 function activarPerfil() {
@@ -147,7 +153,7 @@ export function mostrarUsuario() {
   $("#boton-perfil").setAttribute("aria-label", perfil ? `Perfil de ${perfil.nombre}` : "Perfil");
   const coordinador = esCoordinador(perfil);
   estadoSync.hidden = !perfil;
-  botonAvisos.hidden = !perfil || coordinador; // los avisos son para el auxiliar
+  botonAvisos.hidden = !perfil; // auxiliar: respuestas a sus OT · coordinador: turnos y OT nuevas
   // El coordinador tiene su propio panel: sin la barra de abajo del auxiliar
   document.body.classList.toggle("rol-coordinador", Boolean(coordinador));
   if (coordinador && !location.hash.startsWith("#coord")) history.replaceState(null, "", "#coord");
@@ -269,11 +275,15 @@ async function pintarAvisos() {
   const listaAvisos = $("#lista-avisos");
   listaAvisos.innerHTML = "";
   if (!avisos.length) listaAvisos.appendChild(crear("li", "historial-vacio", "Todavía no tienes avisos."));
+  const coordinador = esCoordinador(usuarioActivo());
   avisos.forEach((a) => {
     const li = crear("li");
     const boton = crear("button", `aviso-item${a.leido ? "" : " aviso-item-nuevo"}`);
     boton.type = "button";
-    boton.dataset.ot = a.otId || "";
+    // A dónde lleva: el coordinador a su panel; el auxiliar a su OT
+    boton.dataset.ir = coordinador
+      ? (a.otId ? `#coord/${encodeURIComponent(a.otId)}` : "#coord/cumplimiento")
+      : (a.otId ? `#ot/${encodeURIComponent(a.otId)}` : "");
     boton.append(crear("strong", "", a.mensaje), crear("small", "", `${fechaHora(a.fecha)}${a.actor ? ` · ${a.actor}` : ""}`));
     li.appendChild(boton);
     listaAvisos.appendChild(li);
@@ -297,10 +307,10 @@ estadoSync.addEventListener("click", async () => {
 $("#cerrar-avisos").addEventListener("click", () => dialogoAvisos.close());
 
 $("#lista-avisos").addEventListener("click", (evento) => {
-  const boton = evento.target.closest("[data-ot]");
-  if (!boton?.dataset.ot) return;
+  const boton = evento.target.closest("[data-ir]");
+  if (!boton?.dataset.ir) return;
   dialogoAvisos.close();
-  ir(`#ot/${encodeURIComponent(boton.dataset.ot)}`);
+  ir(boton.dataset.ir);
 });
 
 $("#lista-problemas").addEventListener("click", async (evento) => {
