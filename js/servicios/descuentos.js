@@ -1,12 +1,13 @@
 /* =========================================================
    SERVICIO DE DESCUENTOS
    =========================================================
-   Calcula cuánto se te va a descontar en un mes, con las reglas que
-   confirmaste:
-     - Un descuadre (faltante O sobrante) se descuenta...
+   Calcula cuánto se te va a descontar en un mes, con las reglas del área:
+     - Un FALTANTE se descuenta...
      - ...salvo la parte cubierta por una OT VÁLIDA (justificado).
      - La parte cubierta por una OT PENDIENTE está "en revisión".
      - Sin OT, o con OT NO VÁLIDA → a descontar.
+     - Un SOBRANTE NUNCA se descuenta (desde 1.5.1). Se suma aparte, solo
+       para mostrarlo, y NO compensa (no resta) ningún faltante.
    Además se registran a mano los descuentos que ya te aplicaron en el
    rol de pagos, para saber el SALDO pendiente.
 
@@ -36,6 +37,13 @@ function repartir(monto, susOT) {
   return { justificado, revision, descontar: resto };
 }
 
+// Un sobrante: nada se descuenta, nada queda en revisión ni justificado.
+// Su monto va solo a "sobrante" (para mostrarlo), sea cual sea el estado
+// de sus OT.
+function montosSobrante(monto) {
+  return { justificado: 0, revision: 0, descontar: 0, sobrante: monto, clase: monto ? "sobrante" : "sin-monto" };
+}
+
 // Clase que se muestra en la lista de detalle
 function clase({ justificado, revision, descontar }) {
   if (descontar > 0) return "descontar";
@@ -56,27 +64,37 @@ export async function calcularMes(anio, mes) {
     .filter((t) => t.resultado === "no-cuadrada")
     .forEach((turno) => {
       const susOT = todasOT.filter((o) => mismoId(o.turnoId, turno.id));
-      const montos = repartir(turno.montoCentavos || 0, susOT);
-      detalle.push({ turno, ot: susOT, monto: turno.montoCentavos || 0, ...montos, clase: clase(montos) });
+      const monto = turno.montoCentavos || 0;
+      if (turno.tipoDiferencia === "sobrante") {
+        detalle.push({ turno, ot: susOT, monto, ...montosSobrante(monto) });
+        return;
+      }
+      const montos = repartir(monto, susOT);
+      detalle.push({ turno, ot: susOT, monto, ...montos, sobrante: 0, clase: clase(montos) });
     });
 
   // 2. OT del mes que NO están ligadas a ningún turno: cuentan solas
   todasOT
     .filter((o) => !o.turnoId && esDelMes(o.fecha, anio, mes))
     .forEach((ot) => {
+      if (ot.tipoDiferencia === "sobrante") {
+        detalle.push({ turno: null, ot: [ot], monto: ot.montoCentavos, ...montosSobrante(ot.montoCentavos) });
+        return;
+      }
       const montos = {
         justificado: ot.estado === "valida" ? ot.montoCentavos : 0,
         revision: ot.estado === "pendiente" ? ot.montoCentavos : 0,
         descontar: ot.estado === "no-valida" ? ot.montoCentavos : 0,
       };
-      detalle.push({ turno: null, ot: [ot], monto: ot.montoCentavos, ...montos, clase: clase(montos) });
+      detalle.push({ turno: null, ot: [ot], monto: ot.montoCentavos, ...montos, sobrante: 0, clase: clase(montos) });
     });
 
   // 3. Totales con reduce(): recorre la lista acumulando una suma
   const total = (campo) => detalle.reduce((suma, d) => suma + d[campo], 0);
-  const aDescontar = total("descontar");
+  const aDescontar = total("descontar"); // solo faltantes
   const enRevision = total("revision");
   const justificado = total("justificado");
+  const sobrantes = total("sobrante"); // informativo: NO se descuenta
   const yaDescontado = aplicados.reduce((suma, d) => suma + d.montoCentavos, 0);
   const saldo = Math.max(0, aDescontar - yaDescontado);
 
@@ -88,6 +106,7 @@ export async function calcularMes(anio, mes) {
     aDescontar,
     enRevision,
     justificado,
+    sobrantes,
     yaDescontado,
     saldo,
     // Lo máximo que se podría descontar si las OT pendientes salen no válidas

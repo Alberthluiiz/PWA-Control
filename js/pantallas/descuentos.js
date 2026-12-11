@@ -24,6 +24,7 @@ const CLASES = {
   descontar: { color: "rojo", texto: "A descontar" },
   revision: { color: "amarillo", texto: "En revisión" },
   justificado: { color: "verde", texto: "Justificado" },
+  sobrante: { color: "texto-suave", texto: "Sobrante · no se descuenta" },
   "sin-monto": { color: "texto-suave", texto: "Falta el monto" },
 };
 
@@ -65,6 +66,11 @@ function pintarResumen(r) {
     parte.style.flexGrow = valor;
     barra.appendChild(parte);
   });
+
+  // Sobrantes: se muestran aparte y con la aclaración de que no se descuentan
+  const sobrantes = $("#desc-sobrantes");
+  sobrantes.hidden = r.sobrantes === 0;
+  sobrantes.textContent = `Sobrantes del mes: ${formatoDinero(r.sobrantes)}. Los sobrantes NO se descuentan y no se restan de los faltantes.`;
 
   const aviso = $("#desc-sin-monto");
   aviso.hidden = r.sinMonto === 0;

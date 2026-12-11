@@ -8,8 +8,9 @@
 
 // Número de versión que se muestra en la carátula y en el pie.
 //   1.4.11 → 1.5.0 porque es una mejora grande (OT, descuentos y código
-//   ordenado en módulos). OJO: sube también VERSION en sw.js.
-export const VERSION_APP = "1.5.0";
+//   ordenado en módulos). 1.5.1: los sobrantes ya no se descuentan.
+//   OJO: sube también VERSION en sw.js.
+export const VERSION_APP = "1.5.1";
 
 // ¿De dónde salen los datos?
 //   "local" → del celular (localStorage), como hasta ahora.

@@ -2,7 +2,7 @@
 
 Aplicación web progresiva (PWA) que funciona sin conexión para registrar los cuadres de caja de cada turno, ver la eficiencia del mes y exportar el historial. Pensada para los **auxiliares de venta**.
 
-**Versión actual:** 1.5.0
+**Versión actual:** 1.5.1
 
 > 🔒 **Estado:** uso privado de prueba mientras la propuesta se revisa y se autoriza de forma institucional. No está publicada para uso general.
 
@@ -28,7 +28,8 @@ Proyecto personal hecho con HTML, CSS y JavaScript puro (sin frameworks ni servi
 ### 💸 Descuentos (nuevo en 1.5.0)
 
 - **Saldo a descontar del mes** con las reglas del área:
-  - un descuadre (faltante **o sobrante**) se descuenta;
+  - un **faltante** se descuenta;
+  - un **sobrante NO se descuenta** (desde 1.5.1): se muestra aparte, solo como información, y no se resta de los faltantes;
   - la parte cubierta por una OT **válida** queda **justificada** (no se descuenta);
   - la parte con OT **pendiente** queda **en revisión**;
   - sin OT, o con OT **no válida**, va **a descontar**.
@@ -231,6 +232,7 @@ Desde la 1.5.0 el JavaScript está en **módulos**, y los navegadores **no** car
 | 1.4.10  | Exportar Excel descarga directo y porcentaje sin decimales                 |
 | 1.4.11  | Revisión de seguridad: fotos y copias revisadas, cabeceras en Netlify      |
 | 1.5.0   | Código en módulos por capas, barra inferior, OT, descuentos, monto del descuadre y meta del 80 % |
+| 1.5.1   | Los sobrantes ya no se descuentan: se muestran aparte (Descuentos y Excel)  |
 
 ---
 

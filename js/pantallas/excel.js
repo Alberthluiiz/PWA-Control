@@ -232,6 +232,7 @@ async function exportarExcel(boton) {
       ["A descontar", descuentos.aDescontar],
       ["En revisión (OT pendiente)", descuentos.enRevision],
       ["Justificado (OT válida)", descuentos.justificado],
+      ["Sobrantes (NO se descuentan)", descuentos.sobrantes],
       ["Ya descontado en rol", descuentos.yaDescontado],
       ["Saldo a descontar", descuentos.saldo],
     ];
