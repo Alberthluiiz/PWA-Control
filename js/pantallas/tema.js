@@ -26,8 +26,10 @@ function aplicarTema(tema) {
 
 aplicarTema(temaActual());
 
-// Hay 2 botones de tema (encabezado y carátula): los dos hacen lo mismo
-document.querySelectorAll(".boton-tema").forEach((boton) => {
+// Hay 2 botones de tema (encabezado y carátula): los dos hacen lo mismo.
+// Se buscan por data-cambiar-tema, NO por la clase .boton-tema: esa clase
+// solo da la forma redonda y la usan otros botones (ej. la campana de avisos).
+document.querySelectorAll("[data-cambiar-tema]").forEach((boton) => {
   boton.addEventListener("click", () => {
     const nuevo = temaActual() === "claro" ? "oscuro" : "claro";
     aplicarTema(nuevo);
