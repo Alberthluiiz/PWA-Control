@@ -21,5 +21,15 @@ export const FUENTE_DATOS = "local";
 // Dirección de la API (se usará cuando FUENTE_DATOS sea "api")
 export const URL_API = "";
 
+// Supabase (base de datos central). Proyecto "pwa-control".
+//   La clave PÚBLICA está hecha para ir en la app: lo que protege los
+//   datos son las políticas RLS de la base de datos.
+//   NUNCA poner aquí la clave "service_role" (es de administrador).
+export const URL_SUPABASE = "https://qmhbskqwipvbdjaulsze.supabase.co";
+export const CLAVE_PUBLICA_SUPABASE = "sb_publishable_QmXVWazqbRQIjwHotBYapA_tgpT6Ap4";
+// Las cuentas se crean con un correo interno que no existe:
+//   usuario "mtorres" → "mtorres@pwa-control.invalid"
+export const DOMINIO_USUARIOS = "pwa-control.invalid";
+
 // Meta de eficiencia del mes (KPI): turnos cuadrados sobre el total.
 export const META_EFICIENCIA = 80; // en %
