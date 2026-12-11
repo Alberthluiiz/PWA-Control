@@ -3068,3 +3068,213 @@ button.grafica-fila:focus-visible {
 .enviado-sin-celular {
   color: var(--amarillo);
 }
+
+/* =========================================================
+   AJUSTES PARA CELULARES (revisión de diseño 11/12/2026)
+   Revisado en 320, 360, 390 y 430 px de ancho. La causa de casi todos
+   los desbordes: en una cuadrícula (grid), una columna "1fr" NO se
+   encoge por debajo de su palabra más larga ("Cumplimiento",
+   "Contraseña nueva"...) y empuja la caja hacia afuera.
+   minmax(0, 1fr) = "puede encogerse; el texto se acomoda adentro".
+   ========================================================= */
+
+/* 1. Listas y cuadrículas: que nada empuje su tarjeta */
+.lista-simple,
+.lista-detalle,
+.lista-ot,
+.lista-auxiliares,
+.lista-mejorar,
+.lista-enviados,
+.grafica-filas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.contadores {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fila-dos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aux-acciones {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aux-acciones .boton-secundario {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+}
+.registro {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.registro-info strong,
+.aux-textos small,
+.item-simple strong,
+.item-simple small,
+.item-ot p {
+  overflow-wrap: anywhere;
+}
+.contadores li {
+  min-width: 0;
+  padding-inline: 0.4rem;
+}
+.contadores span {
+  overflow-wrap: anywhere;
+}
+
+/* 2. Etiquetas (píldoras): bien redondeadas aunque bajen de línea */
+.etiqueta {
+  display: inline-block;
+  line-height: 1.35;
+}
+#meta-etiqueta {
+  border-radius: 0.7rem;
+}
+
+/* 3. Descuentos: el monto de la derecha no le quita todo el espacio
+      a la fecha y la estación de la izquierda */
+.item-simple > span:first-child {
+  flex: 1;
+}
+.monto-derecha {
+  max-width: 7.5rem;
+}
+.monto-derecha small {
+  line-height: 1.25;
+}
+
+/* 4. Bandeja del coordinador: el auxiliar en su propia línea */
+.ot-auxiliar {
+  margin-top: -0.2rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.item-ot .fila-separada {
+  gap: 0.5rem;
+}
+
+/* 5. Barra de abajo: 5 botones del mismo ancho, el texto nunca se sale */
+.nav-inferior,
+.nav-coordinador {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nav-inferior a,
+.nav-inferior button {
+  min-width: 0;
+}
+.nav-texto {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.66rem;
+  letter-spacing: -0.01em;
+}
+
+/* 6. Encabezado: la marca en una sola línea y los botones caben siempre */
+/* "ÁREA DE RECAUDO": si no cabe en una línea baja a dos, ordenada
+   (cortarla con "…" se veía peor) */
+.encabezado p {
+  min-width: 0;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  letter-spacing: 0.08rem;
+}
+.encabezado h1 {
+  overflow-wrap: anywhere;
+}
+.boton-perfil {
+  flex-shrink: 0;
+}
+
+/* Celulares normales (hasta 430 px): el nombre ya se ve en "Perfil";
+   arriba queda solo el círculo con las iniciales */
+@media (max-width: 430px) {
+  .boton-perfil {
+    padding: 0.2rem;
+  }
+  .boton-perfil .perfil-nombre {
+    display: none;
+  }
+}
+
+/* Celulares pequeños (hasta 380 px) */
+@media (max-width: 380px) {
+  .encabezado {
+    column-gap: 0.5rem;
+    padding-inline: 0.85rem;
+  }
+  .encabezado-acciones {
+    gap: 0.35rem;
+  }
+  .boton-tema,
+  .encabezado-acciones .boton-tema {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .avatar {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  /* "Al día" queda como un puntito verde (al tocarlo explica el estado).
+     Si hay algo pendiente o un problema, el texto sí se muestra. */
+  .estado-sync-ok {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    font-size: 0;
+  }
+  .estado-sync-ok::before {
+    margin: 0;
+    vertical-align: middle;
+  }
+  .encabezado h1 {
+    font-size: 1.4rem;
+  }
+  .nav-texto {
+    font-size: 0.58rem;
+    letter-spacing: -0.02em;
+  }
+  .contadores span {
+    font-size: 0.68rem;
+    padding-bottom: 0.6rem;
+  }
+  .registro {
+    column-gap: 0.5rem;
+    padding: 0.8rem 0.7rem;
+  }
+  .tarjeta {
+    padding-inline: 0.9rem;
+  }
+}
+
+/* 7. Gráfica de cumplimiento y lista de "Mejorar": filas que se encogen
+      y nombres largos en 2 líneas en vez de cortarse o salirse */
+.grafica-filas > li,
+.grafica-fila,
+.mejorar-item {
+  min-width: 0;
+}
+.grafica-fila,
+.mejorar-textos {
+  grid-template-columns: minmax(0, 1fr);
+}
+.grafica-nombre,
+.mejorar-nombre {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+/* Celulares muy angostos (320 px): la barra del coordinador usa todo el
+   ancho para que "Cumplimiento" quepa completo */
+@media (max-width: 340px) {
+  .nav-coordinador {
+    padding-inline: 0;
+  }
+  .nav-coordinador .nav-texto {
+    font-size: 0.55rem;
+    letter-spacing: -0.03em;
+  }
+}

@@ -13,7 +13,8 @@
 //   1.6.0: versión en línea (Supabase) por defecto, coordinador, avisos,
 //   gráfica, mensajes y nuevo inicio de sesión.
 //   1.6.1: arreglo, el service worker no se registraba (no se podía instalar).
-export const VERSION_APP = "1.6.1";
+//   1.6.2: revisión de diseño para celulares pequeños (nada se sale de su caja).
+export const VERSION_APP = "1.6.2";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

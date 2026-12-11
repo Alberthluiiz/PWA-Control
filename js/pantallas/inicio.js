@@ -52,7 +52,7 @@ function pintarEficiencia(r) {
   // Etiqueta de la meta y mensaje
   const etiqueta = $("#meta-etiqueta");
   etiqueta.hidden = r.total === 0;
-  etiqueta.textContent = r.cumpleMeta ? `Sobre la meta del ${META_EFICIENCIA} %` : `Bajo la meta del ${META_EFICIENCIA} %`;
+  etiqueta.textContent = r.cumpleMeta ? `Sobre la meta del ${META_EFICIENCIA}\u00a0%` : `Bajo la meta del ${META_EFICIENCIA}\u00a0%`;
   etiqueta.className = `etiqueta ${r.cumpleMeta ? "etiqueta-verde" : "etiqueta-roja"}`;
 
   let mensaje = "Hay que mejorar";

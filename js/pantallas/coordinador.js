@@ -101,7 +101,7 @@ function itemOT(ot) {
   const enlace = crear("a", `item-ot item-ot-${ESTADOS_OT[estado].clase}`);
   enlace.href = `#coord/${encodeURIComponent(ot.id)}`;
   const arriba = crear("div", "fila-separada");
-  arriba.append(crear("strong", "", `${ot.number} · ${nombreAuxiliar(ot.auxiliary_id)}`), crear("span", `etiqueta etiqueta-${ESTADOS_OT[estado].clase}`, ESTADOS_OT[estado].texto));
+  arriba.append(crear("strong", "", ot.number), crear("span", `etiqueta etiqueta-${ESTADOS_OT[estado].clase}`, ESTADOS_OT[estado].texto));
   const turno = turnoDeOT(ot);
   const espera = estado === "pendiente" ? ` · espera ${diasDesde(ot.ot_date)} d` : "";
   const abajo = crear("div", "fila-separada");
@@ -109,7 +109,9 @@ function itemOT(ot) {
     crear("small", "", `${formatearFecha(ot.ot_date)} · ${turno ? nombreEstacion(turno.station_code) : "Sin turno"} · ${ot.difference_type === "sobrante" ? "Sobrante" : "Faltante"}${espera}`),
     crear("strong", claseMonto[estado], formatoDinero(ot.amount_cents)),
   );
-  enlace.append(arriba, crear("small", "ot-or", `OR: ${ot.operator_name || "No registrado"}`), crear("p", "", ot.reason), abajo);
+  // El auxiliar en su propia línea (antes iba "OT-123 · Nombre" y en
+  // celulares pequeños el "·" quedaba colgando al final de la línea)
+  enlace.append(arriba, crear("span", "ot-auxiliar", nombreAuxiliar(ot.auxiliary_id)), crear("small", "ot-or", `OR: ${ot.operator_name || "No registrado"}`), crear("p", "", ot.reason), abajo);
   li.appendChild(enlace);
   return li;
 }
