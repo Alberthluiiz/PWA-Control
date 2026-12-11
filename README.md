@@ -118,6 +118,8 @@ Los turnos se guardan **solo en tu dispositivo**: los datos en el `localStorage`
 
   Ninguna de esas conexiones envía tus turnos.
 
+> 🧪 **En pruebas: modo en línea (Supabase).** Un modo opcional donde el coordinador revisa las OT desde su cuenta. Está apagado: solo se activa en un celular abriendo la app con `?modo=supabase`. Detalles en [`docs/MODO-EN-LINEA.md`](docs/MODO-EN-LINEA.md).
+
 ### 🛡️ Seguridad
 
 - **Sin claves ni secretos**: la app no usa claves de API, contraseñas ni servidores. Se revisó todo el historial de git y no hay secretos guardados.

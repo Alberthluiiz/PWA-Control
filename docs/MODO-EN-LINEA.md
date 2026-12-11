@@ -1,0 +1,93 @@
+# Modo en línea (Supabase) — en pruebas
+
+> Estado al 11/12/2026: **funciona en el proyecto de prueba**, no está publicado.
+> Sin activarlo, la app sigue exactamente igual que la versión 1.5.1 (todo en el celular).
+
+## 1. Qué es
+
+Hasta la versión 1.5.1 cada auxiliar guarda sus turnos **solo en su celular**.
+El modo en línea guarda todo **también** en una base de datos central (Supabase),
+para que el **coordinador** pueda revisar y responder las OT desde su propia cuenta.
+
+| Quién | Qué hace |
+|---|---|
+| **Auxiliar de venta (AV)** | Registra turnos, OT y descuentos (también **sin internet**). Ve la respuesta del coordinador y recibe avisos. |
+| **Coordinador (CV)** | Ve solo a **sus** auxiliares. Valida, no valida (con motivo), comenta o corrige OT. |
+| **Administrador** | Crea las cuentas y asigna auxiliares a coordinadores (`supabase/admin/cuentas.sql`). |
+
+## 2. Cómo activarlo (solo para probar)
+
+En el celular que va a probar, abrir la app con `?modo=supabase` al final:
+
+```
+https://<dirección-de-la-app>/?modo=supabase   → modo en línea
+https://<dirección-de-la-app>/?modo=local      → vuelve al modo de siempre
+```
+
+El modo se recuerda en ese celular. Los datos del modo local **no se tocan**: siguen ahí al volver.
+
+## 3. Cómo funciona sin internet (auxiliar)
+
+1. Lo que registra se guarda **primero en el celular** (una copia y una "cola de envíos"
+   propias de esa persona).
+2. La cola lo envía a Supabase cuando hay internet: al volver la conexión, al volver a
+   la app y cada minuto. Se envía **en orden** y **sin duplicados** (cada registro lleva
+   su propio identificador).
+3. El encabezado muestra el estado: **Al día**, **Enviando…**, **Sin conexión · N** o
+   **N sin enviar** (lo que el servidor rechazó; se puede ver el motivo y descartarlo).
+4. Si dos personas cambian lo mismo, **no se pisa en silencio**: queda como "conflicto".
+5. **Cerrar sesión borra** la copia y la cola de esa persona en el celular (avisa antes si
+   queda algo sin enviar). Así quien use el celular después no ve nada.
+
+El coordinador **necesita internet** para revisar: su respuesta tiene que llegar al
+servidor al momento.
+
+## 4. Reglas que hace cumplir la base de datos
+
+Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
+
+- Cada auxiliar ve **solo lo suyo**; cada coordinador ve **solo a sus auxiliares asignados**.
+- Una OT **nace pendiente**. Solo el coordinador cambia su estado, con la función
+  `review_work_order`, que revisa la versión y **envía el aviso** al auxiliar.
+- Una OT ya revisada (y el turno ligado a ella) **ya no la puede editar** el auxiliar.
+- **Nada se borra**: eliminar = anular con motivo. Todo cambio queda en la **auditoría**
+  (quién, cuándo, antes/después, comentario).
+- No se aceptan fechas futuras ni descuadres sin monto.
+- Una cuenta **desactivada** pierde el acceso a los datos al momento.
+- Faltante se descuenta; **sobrante NO se descuenta** (igual que la versión 1.5.1).
+
+Pruebas: `supabase/tests/pruebas_seguridad.sql` → **37 de 37** (se deshacen solas).
+
+## 5. Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `js/datos/modo.js` | Decide el modo (`?modo=`). |
+| `js/datos/supabase/cliente.js` | Sesión y conexión con Supabase (sin librerías). |
+| `js/datos/supabase/cola.js` | Cola de envíos sin internet. |
+| `js/datos/adaptador-supabase.js` | Mismas funciones que el adaptador local, pero con copia + cola + Supabase. |
+| `js/datos/supabase/coordinador.js` | Datos del panel del coordinador. |
+| `js/pantallas/sesion.js` | Inicio de sesión, indicador de envíos, avisos, perfil. |
+| `js/pantallas/coordinador.js` | Panel del coordinador (`#coord`). |
+| `supabase/migrations/` | Esquema, permisos y correcciones (se aplican en orden). |
+| `supabase/admin/cuentas.sql` | Crear cuentas, asignar, cambiar contraseña, desactivar. |
+
+## 6. Seguridad de las claves
+
+- En la app solo va la clave **pública** de Supabase (`js/config.js`). Está hecha para eso:
+  lo que protege los datos son las reglas de la base de datos.
+- La clave **service_role** (de administrador) **nunca** va en la app ni en este repositorio.
+- El repositorio es **público**: no guardar aquí nombres, cédulas ni contraseñas reales.
+
+## 7. Antes de usarlo con personas reales (pendiente)
+
+- [ ] Definir la **fórmula de cumplimiento** (preguntas 6, 7 y 8 de `docs/AUDITORIA.md`) →
+      tablero del 80 % para el coordinador.
+- [ ] Confirmar nombres de los **7 coordinadores** y de los auxiliares con dudas.
+- [ ] En Supabase: **desactivar el registro público** (Authentication → Sign In / Providers →
+      "Allow new users to sign up") y **activar la protección de contraseñas filtradas**
+      (Authentication → Policies / Password security).
+- [ ] Borrar las cuentas de prueba `av_prueba` y `cv_prueba`.
+- [ ] Decidir si se pasan los datos que ya tiene cada celular (modo local) a la base central.
+- [ ] Probar en celulares reales (Android y iPhone).
+- [ ] Publicar (Netlify) solo con autorización.

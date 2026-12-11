@@ -7,6 +7,7 @@
 -- el resultado: así TODO se deshace y no queda ningún dato de prueba.
 -- El mensaje debe decir "N de N correctas".
 -- Resultado al crear el esquema (11/12/2026): 34 de 34 correctas.
+-- Con la migración 20261211000003 (coordinador desactivado): 37 de 37.
 -- =========================================================
 do $prueba$
 declare
@@ -16,6 +17,7 @@ declare
   t text[]; usuario uuid; q text; ok boolean; detalle text;
   resultado text := ''; fallos int := 0; total int := 0;
   -- [nombre, usuario, tipo, sql]  tipo: 'bool' = debe devolver true · 'falla' = debe dar error
+  -- usuario 'sistema' = un paso de preparación que corre como administrador de la base
   pruebas text[] := array[
     array['01 AV registra turno; se le asigna a él aunque mande otro dueño','av1','bool',
       $$with i as (insert into public.shifts(id,auxiliary_id,shift_date,station_code,shift_type,result,difference_type,amount_cents)
@@ -83,7 +85,13 @@ declare
     array['31 Un registro anulado ya no se modifica','av1','falla', $$update public.work_orders set reason='x' where id=':o2'$$],
     array['32 Sin sesión (anon) no se ve nada','anon','falla', $$select count(*) from public.shifts$$],
     array['33 Coordinador NO ve notificaciones del AV','cv_a','bool', $$select count(*)=0 from public.notifications where recipient_id=':av1'$$],
-    array['34 La app NO puede llamar funciones internas','av1','falla', $$select public.jsonb_diff('{}','{}')$$]
+    array['34 La app NO puede llamar funciones internas','av1','falla', $$select public.jsonb_diff('{}','{}')$$],
+    -- Coordinador desactivado con la sesión todavía abierta (desde 20261211000003)
+    array['35 (sistema) Se desactiva al coordinador A','sistema','bool',
+      $$with u as (update public.profiles set active=false where id=':cv_a' returning 1) select count(*)=1 from u$$],
+    array['36 Coordinador desactivado ya NO ve los turnos de su auxiliar','cv_a','bool', $$select count(*)=0 from public.shifts where id=':s1'$$],
+    array['37 Coordinador desactivado NO puede revisar OT','cv_a','falla',
+      $$select public.review_work_order(':o1','no_validada','x',4)$$]
   ];
 begin
   insert into auth.users (id, instance_id, aud, role, email)
@@ -105,6 +113,7 @@ begin
     detalle := '';
     begin
       if t[2] = 'anon' then execute 'set local role anon'; end if;
+      if t[2] = 'sistema' then execute 'reset role'; end if;
       if t[3] = 'bool' then
         execute q into ok;
       else
@@ -113,7 +122,7 @@ begin
     exception when others then
       if t[3] = 'falla' then ok := true; detalle := ' → ' || sqlerrm; else ok := false; detalle := ' → ERROR: ' || sqlerrm; end if;
     end;
-    if t[2] = 'anon' then execute 'set local role authenticated'; end if;
+    if t[2] in ('anon', 'sistema') then execute 'set local role authenticated'; end if;
     if not coalesce(ok, false) then fallos := fallos + 1; end if;
     resultado := resultado || chr(10) || (case when coalesce(ok,false) then 'OK   ' else 'FALLA' end) || ' ' || t[1] || detalle;
   end loop;
