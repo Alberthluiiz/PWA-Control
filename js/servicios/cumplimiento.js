@@ -12,8 +12,9 @@
    - Cumple si llega a la meta (META_EFICIENCIA, 80 %).
    - Sin turnos en el mes: 0 %, "sin registros", no cumple.
 
-   OJO: la pantalla de Inicio del auxiliar todavía usa la fórmula
-   anterior (cuadrados ÷ total, en servicios/turnos.js → resumenMes).
+   El Inicio del auxiliar usa esta misma fórmula en el modo en línea
+   (resumenConOT, más abajo). En el modo local (v1.5.1) sigue la
+   anterior: cuadrados ÷ total (servicios/turnos.js → resumenMes).
 
    No toca el HTML ni sabe de dónde vienen los datos: recibe listas
    simples, así se puede probar solo.
@@ -58,5 +59,31 @@ export function cumplimientoMes(turnos, ots, meta = META_EFICIENCIA) {
     cumple: total > 0 && porcentaje >= meta,
     // Si se validaran todas las pendientes, ¿llegaría a la meta?
     cumpliriaConPendientes: total > 0 && ((aFavor + enEspera) / total) * 100 >= meta,
+  };
+}
+
+// Para el Inicio del auxiliar (modo en línea): mismo formato que
+// resumenMes de servicios/turnos.js, pero con la fórmula de arriba.
+//   turnosMes: turnos de la app ({ id, resultado })
+//   ots:       OT de la app ({ turnoId, estado })
+//   cuadrados  = cuadrados + descuadres con OT validada (cuentan a favor)
+//   descuadres = los que cuentan en contra
+export function resumenConOT(turnosMes, ots, meta = META_EFICIENCIA) {
+  const r = cumplimientoMes(
+    turnosMes.map((t) => ({ id: t.id, cuadrado: t.resultado === "cuadrada" })),
+    ots.map((ot) => ({ turnoId: ot.turnoId, estado: ot.estado })),
+    meta,
+  );
+  const permitidos = Math.floor((r.total * (100 - meta)) / 100);
+  return {
+    total: r.total,
+    cuadrados: r.cuadrados + r.cubiertos,
+    descuadres: r.enContra,
+    porcentaje: r.porcentaje,
+    permitidos,
+    restantes: Math.max(0, permitidos - r.enContra),
+    cumpleMeta: r.cumple,
+    cubiertos: r.cubiertos,
+    enEspera: r.enEspera,
   };
 }

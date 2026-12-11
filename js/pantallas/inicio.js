@@ -15,6 +15,8 @@ import { calcularMes } from "../servicios/descuentos.js";
 import { formatoDinero } from "../utilidades/dinero.js";
 import { fechaCorta, mesesCompletos } from "../utilidades/fechas.js";
 import { META_EFICIENCIA } from "../config.js";
+import { EN_LINEA } from "../datos/modo.js";
+import { resumenConOT } from "../servicios/cumplimiento.js";
 
 const $ = (selector) => document.querySelector(selector);
 const CIRCUNFERENCIA = 264; // 2·π·42, el mismo número que está en el CSS
@@ -75,6 +77,14 @@ function pintarEficiencia(r) {
       : r.descuadres > r.permitidos
         ? `Pasaste el límite: con ${r.total} turnos caben ${r.permitidos} descuadres para estar sobre el ${META_EFICIENCIA} %.`
         : `Te ${r.restantes === 1 ? "queda" : "quedan"} ${r.restantes} descuadre(s) antes de bajar del ${META_EFICIENCIA} % (con ${r.total} turnos).`;
+
+  // Modo en línea: explicar lo que cuenta a favor y lo que espera respuesta
+  if (r.total > 0 && (r.cubiertos || r.enEspera)) {
+    const notas = [];
+    if (r.cubiertos) notas.push(`${r.cubiertos} descuadre(s) con OT validada cuentan como cuadrados.`);
+    if (r.enEspera) notas.push(`${r.enEspera} descuadre(s) esperan la respuesta de tu coordinador: si valida la OT, suben tu porcentaje.`);
+    $("#permitidos-ayuda").textContent += ` ${notas.join(" ")}`;
+  }
 }
 
 function pintarOT(pendientes) {
@@ -166,12 +176,14 @@ function mostrarPorEstacion(turnos) {
 async function mostrar() {
   // a) Pedir todos los datos
   const turnos = await turnosDelMes(mesVisible.anio, mesVisible.mes);
-  const pendientes = ordenarOT((await misOT()).filter((ot) => ot.estado === "pendiente"));
+  const todasOT = await misOT();
+  const pendientes = ordenarOT(todasOT.filter((ot) => ot.estado === "pendiente"));
   const descuentos = await calcularMes(mesVisible.anio, mesVisible.mes);
 
   // b) Pintar
   pintarSelectoresMes();
-  pintarEficiencia(resumenMes(turnos));
+  // Modo en línea: misma fórmula que el tablero del coordinador
+  pintarEficiencia(EN_LINEA ? resumenConOT(turnos, todasOT) : resumenMes(turnos));
   pintarOT(pendientes);
   pintarDescuentos(descuentos);
   mostrarPorEstacion(turnos);

@@ -81,8 +81,9 @@ cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de tu
   "OT del mes" (estado, corregida, motivo y comentario del coordinador).
 - Los descuentos del rol de pagos los sigue registrando **el auxiliar**.
 
-> La pantalla de Inicio del auxiliar todavía muestra la fórmula anterior
-> (cuadrados ÷ total). Cambiarla está pendiente de tu decisión.
+El **Inicio del auxiliar** (modo en línea) usa esta misma fórmula, así los dos ven el
+mismo porcentaje. En el modo local (v1.5.1) sigue la de siempre: cuadrados ÷ total.
+El Excel del auxiliar todavía muestra la fórmula anterior.
 
 ## 6. Archivos
 
@@ -111,7 +112,7 @@ cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de tu
 ## 8. Antes de usarlo con personas reales (pendiente)
 
 - [x] Fórmula de cumplimiento y tablero del 80 % (sección 5).
-- [ ] Decidir si el Inicio del auxiliar usa la misma fórmula del tablero.
+- [x] El Inicio del auxiliar usa la misma fórmula del tablero.
 - [ ] Confirmar nombres de los **7 coordinadores** y de los auxiliares con dudas.
 - [ ] En Supabase: **desactivar el registro público** (Authentication → Sign In / Providers →
       "Allow new users to sign up") y **activar la protección de contraseñas filtradas**
