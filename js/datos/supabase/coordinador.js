@@ -25,10 +25,21 @@ export async function cargarBandeja(miId) {
   return { perfiles, ots, estaciones, turnos };
 }
 
-// Turnos (activos) de todos mis auxiliares entre dos fechas:
+// Turnos (activos) de todos mis auxiliares entre dos fechas, cada uno
+// con SUS OT activas (work_orders), sin depender de la bandeja.
 // desde incluida, hasta NO incluida. Ej: "2026-12-01" a "2027-01-01"
+// (Supabase entrega hasta 1000 filas por consulta: un mes de 15
+// auxiliares son unos 450 turnos.)
 export function turnosEntre(desde, hasta) {
-  return leer("shifts", `select=id,auxiliary_id,result&state=eq.activo&shift_date=gte.${desde}&shift_date=lt.${hasta}&limit=10000`);
+  return leer(
+    "shifts",
+    `select=id,auxiliary_id,result,work_orders(status,state)&state=eq.activo&shift_date=gte.${desde}&shift_date=lt.${hasta}&order=shift_date&limit=1000`,
+  );
+}
+
+// OT (activas) de mis auxiliares con fecha dentro del mes, para el Excel
+export function otsEntre(desde, hasta) {
+  return leer("work_orders", `select=*&state=eq.activo&ot_date=gte.${desde}&ot_date=lt.${hasta}&order=ot_date&limit=1000`);
 }
 
 // Historial de UNA OT (lo más viejo primero)

@@ -9,14 +9,15 @@
      #coord/cumplimiento → cumplimiento del mes por auxiliar (meta 80 %)
    ========================================================= */
 import { registrarVista, ir, refrescar } from "./navegacion.js";
-import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, otsEntre, ESTADO_OT } from "../datos/supabase/coordinador.js";
 import { cumplimientoMes } from "../servicios/cumplimiento.js";
 import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
 import { META_EFICIENCIA } from "../config.js";
 import { ESTADOS_OT, TIPOS_OT } from "../servicios/ot.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
 import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
-import { formatearFecha, diasDesde } from "../utilidades/fechas.js";
+import { formatearFecha, diasDesde, mesesCompletos } from "../utilidades/fechas.js";
+import { exportarCumplimiento } from "./excel-coordinador.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -279,6 +280,7 @@ form.addEventListener("submit", async (evento) => {
 /* =================== 3. CUMPLIMIENTO DEL MES =================== */
 let filtroCumplimiento = "todos";
 let turnosDelMes = null; // lo último traído para el tablero
+let filasCumplimiento = []; // todas (sin filtro), para el Excel
 
 // "2026-12" → desde "2026-12-01" hasta "2027-01-01" (sin incluir)
 function rangoDelMes(anio, mes) {
@@ -309,12 +311,16 @@ async function pintarCumplimiento(traer = true) {
   }
   const turnos = turnosDelMes;
 
-  const ots = bandeja.ots.map((ot) => ({ turnoId: ot.shift_id, estado: estadoApp(ot) }));
   const filas = bandeja.perfiles.map((p) => {
-    const suyos = turnos.filter((t) => t.auxiliary_id === p.id).map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" }));
-    const ids = new Set(suyos.map((t) => t.id));
-    return { perfil: p, r: cumplimientoMes(suyos, ots.filter((ot) => ids.has(ot.turnoId))) };
+    const deEste = turnos.filter((t) => t.auxiliary_id === p.id);
+    const suyos = deEste.map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" }));
+    const ots = deEste.flatMap((t) =>
+      (t.work_orders || []).filter((ot) => ot.state === "activo").map((ot) => ({ turnoId: t.id, estado: estadoApp(ot) })),
+    );
+    return { perfil: p, r: cumplimientoMes(suyos, ots) };
   });
+  filasCumplimiento = filas;
+  $("#cumpl-excel").disabled = !filas.length;
   const grupo = (f) => (f.r.sinRegistros ? "sin-registros" : f.r.cumple ? "cumple" : "no-cumple");
   const conDatos = filas.filter((f) => !f.r.sinRegistros);
   $("#cumpl-resumen").textContent = bandeja.perfiles.length
@@ -372,6 +378,32 @@ $("#cumpl-filtros").addEventListener("click", (evento) => {
   if (!boton) return;
   filtroCumplimiento = boton.dataset.filtro;
   pintarCumplimiento(false);
+});
+
+// Excel del mes que se está viendo (lo ya traído del servidor)
+$("#cumpl-excel").addEventListener("click", async (evento) => {
+  if (!bandeja || !filasCumplimiento.length) return;
+  const boton = evento.currentTarget;
+  const { anio, mes } = mesVisible;
+  const misAuxiliares = new Set(bandeja.perfiles.map((p) => p.id));
+  boton.disabled = true;
+  try {
+    const ots = await otsEntre(...rangoDelMes(anio, mes));
+    exportarCumplimiento({
+      filas: filasCumplimiento,
+      ots: ots.filter((ot) => misAuxiliares.has(ot.auxiliary_id)),
+      estadoDe: estadoApp,
+      anio,
+      mes,
+      nombreMes: `${mesesCompletos[mes]} ${anio}`,
+      coordinador: usuarioActivo()?.nombre || "",
+    });
+    mostrarError($("#cumpl-error"), null);
+  } catch (error) {
+    mostrarError($("#cumpl-error"), error);
+  } finally {
+    boton.disabled = false;
+  }
 });
 
 // Tocar un auxiliar → su bandeja de OT (todas)

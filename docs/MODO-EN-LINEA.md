@@ -77,6 +77,8 @@ cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de tu
   En dinero sigue igual: el sobrante **no** se descuenta.
 - Cumple si llega al **80 %**. Sin turnos en el mes: "Sin registros", no cumple.
 - Filtros: todos, no cumplen, cumplen, sin registros. Tocar un auxiliar abre sus OT.
+- **Exportar Excel del mes**: hoja "Cumplimiento" (una fila por auxiliar) y hoja
+  "OT del mes" (estado, corregida, motivo y comentario del coordinador).
 - Los descuentos del rol de pagos los sigue registrando **el auxiliar**.
 
 > La pantalla de Inicio del auxiliar todavía muestra la fórmula anterior
@@ -95,6 +97,7 @@ cumplimiento = (turnos cuadrados + descuadres con su OT validada) ÷ total de tu
 | `js/pantallas/sesion.js` | Inicio de sesión, indicador de envíos, avisos, perfil. |
 | `js/pantallas/coordinador.js` | Panel del coordinador (`#coord`) y tablero (`#coord/cumplimiento`). |
 | `js/servicios/cumplimiento.js` | Fórmula de cumplimiento del mes. |
+| `js/pantallas/excel-coordinador.js` | Excel del tablero (aparte del Excel del auxiliar). |
 | `supabase/migrations/` | Esquema, permisos y correcciones (se aplican en orden). |
 | `supabase/admin/cuentas.sql` | Crear cuentas, asignar, cambiar contraseña, desactivar. |
 
