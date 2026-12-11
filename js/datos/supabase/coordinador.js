@@ -14,15 +14,32 @@ import { leer, rpc } from "./cliente.js";
 
 export const ESTADO_OT = { pendiente: "pendiente", validada: "valida", no_validada: "no-valida" };
 
-// Todo lo de la bandeja: auxiliares a cargo, sus OT activas, turnos y estaciones
+// Cada OT trae su turno ligado en la misma consulta (shifts)
+const OT_CON_TURNO =
+  "select=*,shifts(id,auxiliary_id,shift_date,station_code,shift_type,result,difference_type,amount_cents,observation,state)";
+
+// Revisadas que se muestran en la bandeja (las más recientes).
+// Las POR REVISAR se traen todas.
+export const LIMITE_REVISADAS = 300;
+
+// Turno ligado de una OT (solo si sigue activo)
+export const turnoDeOT = (ot) => (ot?.shifts?.state === "activo" ? ot.shifts : null);
+
+// Todo lo de la bandeja: auxiliares a cargo, sus OT activas y estaciones.
+//   ots: todas las pendientes + las LIMITE_REVISADAS revisadas más recientes
+//   revisadasLimitadas: true si hay más revisadas que no se trajeron
 export async function cargarBandeja(miId) {
-  const [perfiles, ots, estaciones, turnos] = await Promise.all([
+  const [perfiles, pendientes, revisadas, estaciones] = await Promise.all([
     leer("profiles", `select=id,full_name,username,role,active&role=eq.av&id=neq.${miId}&order=full_name`),
-    leer("work_orders", "select=*&state=eq.activo&order=ot_date.desc,created_at.desc&limit=1000"),
+    leer("work_orders", `${OT_CON_TURNO}&state=eq.activo&status=eq.pendiente&order=ot_date.desc,created_at.desc&limit=1000`),
+    leer("work_orders", `${OT_CON_TURNO}&state=eq.activo&status=neq.pendiente&order=reviewed_at.desc.nullslast,ot_date.desc&limit=${LIMITE_REVISADAS + 1}`),
     leer("stations", "select=code,name"),
-    leer("shifts", "select=id,auxiliary_id,shift_date,station_code,shift_type,result,difference_type,amount_cents,observation&state=eq.activo&order=shift_date.desc&limit=2000"),
   ]);
-  return { perfiles, ots, estaciones, turnos };
+  const revisadasLimitadas = revisadas.length > LIMITE_REVISADAS;
+  const ots = [...pendientes, ...revisadas.slice(0, LIMITE_REVISADAS)].sort(
+    (a, b) => b.ot_date.localeCompare(a.ot_date) || String(b.created_at).localeCompare(String(a.created_at)),
+  );
+  return { perfiles, ots, estaciones, revisadasLimitadas };
 }
 
 // Turnos (activos) de todos mis auxiliares entre dos fechas, cada uno
@@ -52,7 +69,7 @@ export function historialDeOT(otId) {
 
 // Una sola OT fresca (para revisar con la versión actual)
 export async function leerOT(otId) {
-  const filas = await leer("work_orders", `select=*&id=eq.${otId}`);
+  const filas = await leer("work_orders", `${OT_CON_TURNO}&id=eq.${otId}`);
   return filas[0] || null;
 }
 

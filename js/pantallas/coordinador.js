@@ -9,7 +9,7 @@
      #coord/cumplimiento → cumplimiento del mes por auxiliar (meta 80 %)
    ========================================================= */
 import { registrarVista, ir, refrescar } from "./navegacion.js";
-import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, otsEntre, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, otsEntre, turnoDeOT, LIMITE_REVISADAS, ESTADO_OT } from "../datos/supabase/coordinador.js";
 import { cumplimientoMes } from "../servicios/cumplimiento.js";
 import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
 import { META_EFICIENCIA } from "../config.js";
@@ -94,7 +94,7 @@ function itemOT(ot) {
   enlace.href = `#coord/${encodeURIComponent(ot.id)}`;
   const arriba = crear("div", "fila-separada");
   arriba.append(crear("strong", "", `${ot.number} · ${nombreAuxiliar(ot.auxiliary_id)}`), crear("span", `etiqueta etiqueta-${ESTADOS_OT[estado].clase}`, ESTADOS_OT[estado].texto));
-  const turno = bandeja.turnos.find((t) => t.id === ot.shift_id);
+  const turno = turnoDeOT(ot);
   const espera = estado === "pendiente" ? ` · espera ${diasDesde(ot.ot_date)} d` : "";
   const abajo = crear("div", "fila-separada");
   abajo.append(
@@ -126,6 +126,11 @@ function pintarBandeja() {
     return;
   }
   visibles.forEach((ot) => lista.appendChild(itemOT(ot)));
+  if (bandeja.revisadasLimitadas && filtro !== "pendiente") {
+    lista.appendChild(
+      crear("li", "historial-vacio", `Se muestran las ${LIMITE_REVISADAS} OT revisadas más recientes. Las anteriores están en el Excel del tablero de cumplimiento.`),
+    );
+  }
 }
 
 $("#coord-filtros").addEventListener("click", (evento) => {
@@ -193,7 +198,7 @@ async function pintarDetalle(id) {
   dato(lista, "Fecha", formatearFecha(ot.ot_date));
   dato(lista, "Tipo", TIPOS_OT[ot.incident_type] || ot.incident_type);
   dato(lista, "Diferencia", ot.difference_type === "sobrante" ? "Sobrante (no se descuenta)" : "Faltante");
-  const turno = bandeja?.turnos.find((t) => t.id === ot.shift_id);
+  const turno = turnoDeOT(ot);
   if (turno) {
     const resultado = turno.result === "cuadrada" ? "Cuadrada" : `Descuadre ${turno.difference_type || ""} ${turno.amount_cents ? formatoDinero(turno.amount_cents) : ""}`.trim();
     dato(lista, "Turno ligado", `${formatearFecha(turno.shift_date)} · ${nombreEstacion(turno.station_code)} · ${turno.shift_type === "fijo" ? "Fijo" : "Reserva"}`);
