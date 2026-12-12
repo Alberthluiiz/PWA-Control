@@ -17,8 +17,8 @@ import { CLAVES, leerJSON } from "../datos/almacen-local.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
 import { mismoId } from "../utilidades/ids.js";
 import { confirmar } from "../utilidades/dialogos.js";
+import { $ } from "../utilidades/dom.js";
 
-const $ = (selector) => document.querySelector(selector);
 const dialogo = $("#dialogo-subir");
 const selector = $("#subir-perfil");
 const resumen = $("#subir-resumen");

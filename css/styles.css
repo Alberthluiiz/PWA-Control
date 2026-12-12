@@ -1,17 +1,73 @@
 /* =========================================================
+   HOJA DE ESTILOS DE CONTROL DE CUADRES
+   =========================================================
+   ORDEN (importa: con la misma especificidad, gana la regla de MÁS ABAJO)
+     0-4    Base: letra, variables (colores), reset, encabezado, tarjeta
+     5-13   Pantallas del auxiliar: inicio, turnos, OT, descuentos
+     14-17  Comunes: ventanas, vistas, barra de abajo, pie
+     18     Modo en línea (Supabase)
+     19-21  Coordinador: gráfica, mejorar, reporte
+     22-23  Carátula del modo local e inicio de sesión
+     24-25  Ajustes para celulares y panel del coordinador: van AL FINAL
+            porque corrigen reglas anteriores.
+   Antes de mover un bloque, comprueba que la app se vea igual: hay
+   bloques que dependen de ir después de otros.
+   Colores: cámbialos SOLO en la sección 1 (variables).
+   ========================================================= */
+
+/* =========================================================
+   0. LETRA POPPINS (incluida en la app: carpeta fonts/)
+   =========================================================
+   Desde la 1.8.0 ya no se descarga de Google: funciona sin internet.
+   Solo letras latinas (incluye tildes y ñ). Licencia: fonts/OFL.txt */
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/poppins-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/poppins-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/poppins-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/poppins-700.woff2") format("woff2");
+}
+
+/* =========================================================
    1. VARIABLES (colores del diseño)
    ========================================================= */
 :root {
   font-family: "Poppins", sans-serif;
-  /* MODO OSCURO (el de siempre) */
+  /* MODO OSCURO. Desde la 1.8.0 el color principal es el NARANJA de la
+     empresa (antes azul), igual que en el modo claro. Tonos elegidos para
+     que se lean bien sobre el fondo oscuro:
+       botones #c2410c con letra blanca → contraste 5,2 (mínimo AA: 4,5)
+       textos y enlaces #fb923c sobre la tarjeta → contraste 7,2
+     El azul queda solo para información (etiqueta "Fijo"). */
   --fondo-1: #0f172a; /* fondo de la página y de las cajitas internas */
   --tarjeta: #162033; /* fondo de las tarjetas */
   --texto: #ffffff; /* texto principal */
   --texto-suave: #94a3b8; /* texto secundario */
-  --primario: #2563eb; /* color principal: botones, opción elegida, caja del dibujo */
-  --primario-texto: #60a5fa; /* color principal para TEXTO y enlaces */
-  --primario-oscuro: #1e3a8a; /* base de la caja registradora del dibujo */
-  --primario-suave: #93c5fd; /* teclas del dibujo */
+  --primario: #c2410c; /* color principal: botones, opción elegida, caja del dibujo */
+  --primario-texto: #fb923c; /* color principal para TEXTO y enlaces */
+  --primario-oscuro: #7c2d12; /* base de la caja registradora del dibujo */
+  --primario-suave: #fdba74; /* teclas del dibujo */
   --azul-etiqueta: #60a5fa; /* texto de la etiqueta "Fijo" */
   --verde: #34d399;
   --rojo: #f87171;
@@ -125,9 +181,9 @@ main {
   grid-area: marca;
   margin: 0;
   color: var(--texto-suave);
-  font-size: 0.85rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.1rem;
+  letter-spacing: 0.08rem;
 }
 
 .encabezado h1 {
@@ -227,7 +283,7 @@ main {
 }
 
 /* =========================================================
-   4. TARJETA (se reutiliza en las 3 secciones)
+   4. TARJETA (se reutiliza en todas las vistas)
    ========================================================= */
 .tarjeta {
   background-color: var(--tarjeta);
@@ -244,7 +300,7 @@ main {
 }
 
 /* =========================================================
-   5. EFICIENCIA DEL MES
+   5. INICIO AV: EFICIENCIA DEL MES
    ========================================================= */
 .eficiencia-encabezado {
   display: flex;
@@ -359,7 +415,7 @@ main {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -390,7 +446,350 @@ main {
 }
 
 /* =========================================================
-   6. FORMULARIO
+   6. INICIO AV: POR ESTACIÓN (gráfico de barras verticales)
+   ========================================================= */
+.estaciones-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+/* Mes que se está mostrando, a la derecha del título */
+#estaciones-mes {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+/* Leyenda: ● Cuadrados  ● Descuadres */
+.leyenda {
+  display: flex;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+.leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.leyenda .punto {
+  display: inline-block;
+}
+
+/* Contenedor de las columnas: una al lado de la otra, pegadas abajo.
+   Si hay muchas estaciones, se desliza de lado con el dedo. */
+.lista-estaciones {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.25rem;
+  display: flex;
+  align-items: flex-start; /* todas arrancan arriba: el "piso" queda parejo */
+  gap: 0.35rem;
+  overflow-x: auto;
+}
+
+/* Una columna: número arriba, barra, nombre y descuadres abajo */
+.columna {
+  flex: 1 0 2.2rem; /* crece para llenar, pero nunca más angosta que 2.2rem */
+  max-width: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.columna-total {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 0.2rem;
+}
+
+/* Área fija de alto: representa a la estación con MÁS turnos (100 %).
+   La barra se apoya abajo (justify-content: flex-end). */
+.columna-area {
+  width: 100%;
+  height: 9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border-bottom: 2px solid var(--borde); /* línea del "piso" */
+}
+
+/* La barra: su alto (lo pone JavaScript) = turnos de esta estación
+   comparados con la que más tiene. Por dentro: naranja arriba, verde abajo. */
+.columna-barra {
+  width: 75%;
+  max-width: 2rem;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.4rem 0.4rem 0 0; /* puntas de arriba redondeadas */
+  overflow: hidden;
+}
+
+.columna-barra .parte-verde {
+  background: var(--verde);
+}
+
+.columna-barra .parte-naranja {
+  background: var(--naranja);
+}
+
+/* Sigla de la estación (QU, MV, SO...) */
+.columna-nombre {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+/* Número de descuadres en naranja debajo de la sigla (vacío si no hubo) */
+.columna-descuadres {
+  min-height: 0.9rem;
+  font-size: 0.65rem;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--naranja-texto);
+}
+
+/* "Desliza para ver más estaciones →" */
+.aviso-deslizar {
+  margin: 0.5rem 0 0;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+}
+
+/* Puntito naranja de la leyenda */
+.punto-naranja {
+  background: var(--naranja);
+}
+
+/* Mensaje cuando el mes no tiene turnos (mismo estilo que el historial) */
+.lista-estaciones .historial-vacio {
+  list-style: none;
+}
+
+/* =========================================================
+   7. INICIO AV: META, DESCUADRES PERMITIDOS, LISTAS Y RESÚMENES
+   ========================================================= */
+/* Rayita blanca de la meta sobre el anillo */
+.anillo-meta {
+  stroke: var(--texto);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+/* Bajo la meta, el anillo se pinta rojo */
+.anillo-progreso.bajo-meta {
+  stroke: var(--rojo);
+}
+
+/* Descuadres permitidos (1.8.1): cifra grande + barra que se llena */
+.permitidos {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+  font-size: 0.9rem;
+}
+.permitidos > .fila-separada {
+  align-items: baseline;
+}
+.permitidos-cifra strong {
+  font-size: 1.25rem;
+}
+.permitidos-cifra small {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+.permitidos p {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+/* Barra "medidor": el <span> de adentro se llena (ancho lo pone inicio.js) */
+.medidor {
+  height: 0.6rem;
+  margin-top: 0.6rem;
+  border-radius: 1rem;
+  background: var(--borde);
+  overflow: hidden;
+}
+.medidor > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--verde);
+  transition: width 0.4s ease;
+}
+.medidor-ambar > span {
+  background: var(--amarillo);
+}
+.medidor-rojo > span {
+  background: var(--rojo);
+}
+
+/* Notas cortas: lo que cuenta a favor (verde) y lo que espera (ámbar) */
+.permitidos-notas {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+.permitidos-notas li {
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.6rem;
+  border-left: 3px solid;
+}
+.permitidos-notas .nota-verde {
+  border-color: var(--verde);
+  background: color-mix(in srgb, var(--verde) 10%, transparent);
+}
+.permitidos-notas .nota-ambar {
+  border-color: var(--amarillo);
+  background: color-mix(in srgb, var(--amarillo) 10%, transparent);
+}
+
+/* Accesos rápidos del inicio: Registrar turno · Nueva OT */
+.accesos-rapidos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  margin: 0 1rem;
+}
+.accesos-rapidos .boton-secundario {
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--tarjeta);
+}
+
+/* Tarjeta plegable (<details>): se abre tocando el título */
+.plegable > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.plegable > summary .titulo-tarjeta {
+  margin: 0;
+}
+.plegable > summary .titulo-tarjeta::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 0.5rem;
+  color: var(--texto-suave);
+  transition: transform 0.2s ease;
+}
+.plegable[open] > summary {
+  margin-bottom: 1rem;
+}
+.plegable[open] > summary .titulo-tarjeta::after {
+  transform: rotate(90deg);
+}
+
+/* Tarjeta con borde amarillo (OT pendientes) */
+.tarjeta-aviso {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+/* Lista sencilla: texto a la izquierda, monto a la derecha */
+.lista-simple,
+.lista-detalle,
+.lista-ot {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.lista-ot {
+  margin: 0;
+  gap: 0.75rem;
+}
+.item-simple {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+a.item-simple:hover {
+  border-color: var(--primario);
+}
+.item-simple > span:first-child {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0; /* deja que el texto largo se corte en vez de desbordar */
+}
+.item-simple small {
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+.item-simple .etiqueta {
+  justify-self: start;
+}
+.monto-derecha {
+  display: grid;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Montos grandes */
+.monto-etiqueta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+.monto-grande {
+  display: block;
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+.monto-gigante {
+  display: block;
+  font-size: 2.6rem;
+  line-height: 1.2;
+  margin: 0.25rem 0;
+}
+
+/* Dos (o cuatro) cajitas de montos */
+.mini-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.mini-dos > div {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem;
+  background: var(--fondo-1);
+  border-radius: 0.75rem;
+}
+.mini-dos span,
+.mini-dos small {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+}
+.mini-dos strong {
+  font-size: 1.1rem;
+}
+
+/* =========================================================
+   8. TURNOS: FORMULARIO
    ========================================================= */
 #form-turno {
   display: grid;
@@ -400,7 +799,7 @@ main {
 /* Fecha y estación en 2 columnas */
 .fila-dos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -574,135 +973,82 @@ main {
 }
 
 /* =========================================================
-   6b. POR ESTACIÓN (gráfico de barras verticales)
+   9. TURNOS: bloque de diferencia y monto
    ========================================================= */
-.estaciones-encabezado {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-/* Mes que se está mostrando, a la derecha del título */
-#estaciones-mes {
-  color: var(--texto-suave);
-  font-size: 0.85rem;
-}
-
-/* Leyenda: ● Cuadrados  ● Descuadres */
-.leyenda {
-  display: flex;
+.bloque-diferencia {
+  display: grid;
   gap: 1rem;
-  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px dashed var(--borde);
+  border-radius: 0.75rem;
+}
+
+/* Input con "$" u "OT-" pegado a la izquierda */
+.campo-monto,
+.campo-prefijo {
+  display: flex;
+  align-items: center;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+}
+.campo-monto > span,
+.campo-prefijo > span {
+  padding-left: 0.75rem;
   color: var(--texto-suave);
-  font-size: 0.8rem;
-}
-
-.leyenda span {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.leyenda .punto {
-  display: inline-block;
-}
-
-/* Contenedor de las columnas: una al lado de la otra, pegadas abajo.
-   Si hay muchas estaciones, se desliza de lado con el dedo. */
-.lista-estaciones {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0.25rem;
-  display: flex;
-  align-items: flex-start; /* todas arrancan arriba: el "piso" queda parejo */
-  gap: 0.35rem;
-  overflow-x: auto;
-}
-
-/* Una columna: número arriba, barra, nombre y descuadres abajo */
-.columna {
-  flex: 1 0 2.2rem; /* crece para llenar, pero nunca más angosta que 2.2rem */
-  max-width: 3.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  text-align: center;
-}
-
-.columna-total {
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin-bottom: 0.2rem;
-}
-
-/* Área fija de alto: representa a la estación con MÁS turnos (100 %).
-   La barra se apoya abajo (justify-content: flex-end). */
-.columna-area {
-  width: 100%;
-  height: 9rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  border-bottom: 2px solid var(--borde); /* línea del "piso" */
-}
-
-/* La barra: su alto (lo pone JavaScript) = turnos de esta estación
-   comparados con la que más tiene. Por dentro: naranja arriba, verde abajo. */
-.columna-barra {
-  width: 75%;
-  max-width: 2rem;
-  display: flex;
-  flex-direction: column;
-  border-radius: 0.4rem 0.4rem 0 0; /* puntas de arriba redondeadas */
-  overflow: hidden;
-}
-
-.columna-barra .parte-verde {
-  background: var(--verde);
-}
-
-.columna-barra .parte-naranja {
-  background: var(--naranja);
-}
-
-/* Sigla de la estación (QU, MV, SO...) */
-.columna-nombre {
-  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--texto-suave);
+}
+.campo .campo-monto input,
+.campo .campo-prefijo input {
+  border: none;
+  background: none;
+  padding-left: 0.35rem;
+}
+.campo-monto:focus-within,
+.campo-prefijo:focus-within {
+  outline: 2px solid var(--primario);
+  outline-offset: 1px;
+}
+.campo-monto input:focus,
+.campo-prefijo input:focus {
+  outline: none;
 }
 
-/* Número de descuadres en naranja debajo de la sigla (vacío si no hubo) */
-.columna-descuadres {
-  min-height: 0.9rem;
-  font-size: 0.65rem;
-  white-space: nowrap;
-  font-weight: 600;
-  color: var(--naranja-texto);
-}
-
-/* "Desliza para ver más estaciones →" */
-.aviso-deslizar {
-  margin: 0.5rem 0 0;
-  text-align: right;
-  font-size: 0.75rem;
-  color: var(--texto-suave);
-}
-
-/* Puntito naranja de la leyenda */
-.punto-naranja {
-  background: var(--naranja);
-}
-
-/* Mensaje cuando el mes no tiene turnos (mismo estilo que el historial) */
-.lista-estaciones .historial-vacio {
-  list-style: none;
+.ot-del-turno .lista-simple {
+  margin: 0 0 0.75rem;
 }
 
 /* =========================================================
-   7. HISTORIAL
+   10. TURNOS: COMPROBANTE DE DEPÓSITO (foto)
+   ========================================================= */
+.campo-comprobante .botones-foto {
+  justify-content: flex-start;
+  margin-bottom: 0;
+}
+
+/* Miniatura en el formulario antes de guardar */
+.comprobante-previa {
+  display: block;
+  max-width: 100%;
+  max-height: 12rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  object-fit: contain;
+}
+
+/* Foto grande en la ventana "Comprobante de depósito" */
+.comprobante-imagen {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  background: var(--fondo-1);
+}
+
+/* =========================================================
+   11. TURNOS: HISTORIAL
    ========================================================= */
 .historial-encabezado {
   display: flex;
@@ -756,56 +1102,144 @@ main {
   font-weight: 600;
 }
 
-/* Lista de registros */
+/* Lista de registros (1.8.1): agrupada por día, filas compactas */
 .lista-historial {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.4rem;
 }
 
-/* Cada registro ahora es una GRILLA de 4 columnas:
-     punto | info (estación + fecha) | etiquetas | lápiz y papelera
-   Si hay observación o comprobante, van en filas debajo
-   (ver .registro-obs y .ver-comprobante). */
+/* Título de cada día: "Hoy  12/12/2026 · 3 turnos" */
+.historial-dia {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding: 0 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.historial-dia:first-child {
+  margin-top: 0;
+}
+.historial-dia small {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Cada turno: una fila tocable (abre sus acciones) y, si hace falta,
+   una segunda línea con sus OT, avisos, foto y observación */
 .registro {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  column-gap: 0.75rem;
-  row-gap: 0.5rem;
-  padding: 0.9rem;
   background: var(--fondo-1);
   border: 1px solid var(--borde);
+  border-left: 3px solid var(--verde);
   border-radius: 0.75rem;
+  overflow: hidden;
 }
-
+.registro-descuadre {
+  border-left-color: var(--naranja);
+}
+.registro-boton {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.55rem 0.5rem 0.55rem 0.7rem;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+.registro-boton:hover,
+.registro-boton:focus-visible {
+  background: color-mix(in srgb, var(--texto) 5%, transparent);
+}
+.registro-icono {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--verde);
+  background: color-mix(in srgb, var(--verde) 15%, transparent);
+}
+.registro-descuadre .registro-icono {
+  color: var(--naranja-texto);
+  background: color-mix(in srgb, var(--naranja) 15%, transparent);
+}
 .registro-info {
+  display: grid;
   min-width: 0; /* permite que el texto largo se ajuste en vez de desbordar */
 }
-
 .registro-info strong {
-  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.registro-info p {
-  margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+.registro-info small {
+  font-size: 0.75rem;
   color: var(--texto-suave);
 }
+.registro-valor {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.registro-mas {
+  padding: 0 0.2rem;
+  color: var(--texto-suave);
+  font-size: 1.1rem;
+  line-height: 1;
+}
 
-/* Observación en su propia fila.
-   grid-column: 2 / -1 → empieza en la columna 2 (debajo del nombre)
-   y llega hasta la última (-1), así usa todo el ancho disponible. */
+/* Segunda línea: OT, "Revisar monto", "Sin enviar", foto y nota */
+.registro-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.7rem 0.6rem 3.25rem; /* alineada con el nombre */
+}
+.registro-extra .etiqueta {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.72rem;
+  text-decoration: none;
+}
+.registro-clip {
+  display: inline-flex;
+  color: var(--texto-suave);
+}
+.registro-clip .icono {
+  width: 1rem;
+  height: 1rem;
+}
 .registro-obs {
-  grid-column: 2 / -1;
+  flex-basis: 100%;
   margin: 0;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--borde); /* línea fina que la separa */
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--texto-suave);
   overflow-wrap: anywhere; /* una palabra muy larga baja de línea en vez de salirse */
+}
+
+/* Turno que se está editando: borde del color principal */
+.registro.editando {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 1px var(--primario);
+}
+
+/* "Ver más" al final de la lista */
+.historial-mas {
+  margin-top: 0.4rem;
 }
 
 /* Puntito de color */
@@ -819,14 +1253,6 @@ main {
 }
 .punto-rojo {
   background: var(--rojo);
-}
-
-/* Las 2 etiquetas (resultado + tipo de turno) una encima de la otra */
-.registro-etiquetas {
-  display: flex;
-  flex-direction: column; /* en columna: una debajo de la otra */
-  align-items: stretch; /* las dos del mismo ancho */
-  gap: 0.3rem;
 }
 
 /* Etiquetas (píldoras de color) */
@@ -858,52 +1284,6 @@ main {
   color: var(--amarillo);
 }
 
-/* Lápiz (editar) arriba y papelera (eliminar) abajo */
-.registro-acciones {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-/* Botones de editar (lápiz) y eliminar (papelera) */
-.editar,
-.eliminar {
-  background: none;
-  border: none;
-  color: var(--texto-suave);
-  cursor: pointer;
-  padding: 0.25rem;
-}
-.editar:hover {
-  color: var(--primario-texto);
-}
-.eliminar:hover {
-  color: var(--rojo);
-}
-
-/* Turno que se está editando: borde del color principal */
-.registro.editando {
-  border-color: var(--primario);
-  box-shadow: 0 0 0 1px var(--primario);
-}
-
-/* "Ver comprobante": fila propia debajo, como la observación */
-.ver-comprobante {
-  grid-column: 2 / -1;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.7rem;
-  background: none;
-  border: 1px solid var(--borde);
-  border-radius: 50rem;
-  color: var(--primario-texto);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* Selector ‹ mes › del historial, centrado sobre los filtros */
 .historial-mes-fila {
   display: flex;
@@ -922,706 +1302,7 @@ main {
 }
 
 /* =========================================================
-   8. VENTANAS (registro y menú de perfil)
-   ========================================================= */
-.dialogo {
-  width: calc(100% - 2rem);
-  max-width: 24rem;
-  padding: 1.5rem 1.25rem 1rem;
-  background: var(--tarjeta);
-  color: var(--texto);
-  border: 1px solid var(--borde);
-  border-radius: 1rem;
-  text-align: center;
-}
-
-/* Fondo oscuro detrás de la ventana */
-.dialogo::backdrop {
-  background: rgb(0 0 0 / 0.7);
-}
-
-.dialogo h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
-  overflow-wrap: anywhere; /* nombres largos sin espacios no se salen */
-}
-
-.dialogo-texto {
-  margin: 0 0 1.25rem;
-  color: var(--texto-suave);
-  font-size: 0.9rem;
-}
-
-.dialogo .campo {
-  margin-bottom: 1rem;
-  text-align: left;
-}
-
-/* Avatar de la ventana de registro: se puede tocar para elegir foto */
-.avatar-editable {
-  cursor: pointer;
-}
-
-.botones-foto {
-  display: flex;
-  flex-wrap: wrap; /* si no caben en una fila, bajan a la siguiente */
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-/* Bloque "Recordatorios (opcionales)" del menú de perfil */
-.recordatorios {
-  margin: 1rem 0 0.25rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--borde);
-  text-align: left;
-}
-
-.recordatorios h3 {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.recordatorios h3 span {
-  color: var(--texto-suave);
-  font-weight: 400;
-}
-
-.recordatorios .grupo {
-  margin: 0.5rem 0 0.25rem;
-}
-
-/* Opciones de duración un poco más pequeñas que las del formulario */
-.recordatorios .segmentado .opcion span {
-  padding: 0.5rem 0.25rem;
-  font-size: 0.85rem;
-}
-
-/* Texto de ayuda pequeño debajo de los botones (ej: recordatorios) */
-.dialogo-ayuda {
-  margin: 0.4rem 0 0.25rem;
-  color: var(--texto-suave);
-  font-size: 0.75rem;
-}
-
-/* Botón secundario a todo el ancho (Agregar persona, Recordatorio, Cerrar sesión) */
-.boton-ancho {
-  width: 100%;
-  color: inherit; /* para que un enlace <a> se vea igual que un botón */
-  text-decoration: none;
-  justify-content: center;
-  margin-top: 0.5rem;
-  padding: 0.8rem;
-  font-size: 0.95rem;
-}
-
-.boton-salir {
-  color: var(--rojo);
-}
-
-/* "Eliminar perfil": texto rojo pequeño, para que no se toque sin querer */
-.boton-texto.boton-eliminar {
-  color: var(--rojo);
-  font-size: 0.85rem;
-}
-
-.boton-salir:hover {
-  border-color: var(--rojo);
-  color: var(--rojo);
-}
-
-/* Lista "¿Quién va a registrar?": una fila por persona */
-.lista-usuarios {
-  display: grid;
-  gap: 0.5rem;
-  max-height: 50vh;
-  overflow-y: auto; /* si hay muchas personas, se desplaza */
-}
-
-.usuario-opcion {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  background: var(--fondo-1);
-  border: 1px solid var(--borde);
-  border-radius: 0.75rem;
-  text-align: left;
-  font-weight: 500;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-.usuario-opcion:hover {
-  border-color: var(--primario);
-}
-
-/* Botón sin borde para acciones secundarias (Cancelar, Cerrar) */
-.boton-texto {
-  width: 100%;
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background: none;
-  border: none;
-  color: var(--texto-suave);
-  cursor: pointer;
-}
-
-.boton-texto:hover {
-  color: var(--texto);
-}
-
-/* =========================================================
-   9. CARÁTULA DE INICIO (al abrir sin sesión o al cerrar sesión)
-   ========================================================= */
-/* Es un <dialog> que ocupa TODA la pantalla, como el inicio de Facebook */
-.caratula {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: var(--fondo-1);
-  color: var(--texto);
-}
-
-/* Contenido centrado con el mismo ancho que la app */
-.caratula-contenido {
-  position: relative;
-  max-width: 30rem;
-  min-height: 100%;
-  margin: 0 auto;
-  padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-}
-
-/* Botón de tema en la esquina de la carátula */
-.caratula .boton-tema {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-}
-
-.caratula-ilustracion {
-  width: min(16rem, 75%);
-  margin: 0 auto 0.5rem;
-}
-
-.caratula-marca {
-  margin: 0;
-  color: var(--texto-suave);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1rem;
-}
-
-.caratula h1 {
-  margin: 0.25rem 0;
-  font-size: 1.8rem;
-}
-
-.caratula-lema {
-  margin: 0 0 1.5rem;
-  color: var(--texto-suave);
-}
-
-/* Versión y autor al pie de la carátula */
-.caratula-creditos {
-  margin: 1.25rem 0 0;
-  color: var(--texto-suave);
-  font-size: 0.8rem;
-  line-height: 1.6;
-}
-
-.caratula-creditos strong {
-  color: var(--texto);
-  font-weight: 600;
-}
-
-/* Tarjeta blanca/oscura con la lista de personas */
-.caratula-tarjeta {
-  margin: 0;
-  text-align: left;
-}
-
-.caratula-tarjeta h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.05rem;
-}
-
-.caratula-tarjeta .lista-usuarios:empty {
-  display: none;
-}
-
-/* Colores de la ilustración: usan las variables, así cambian con el tema */
-.ilus-fondo {
-  fill: var(--tarjeta);
-  stroke: var(--borde);
-  stroke-width: 2;
-}
-.ilus-cuerpo {
-  fill: var(--primario);
-}
-.ilus-oscuro {
-  fill: var(--primario-oscuro);
-}
-.ilus-pantalla {
-  fill: #0f172a;
-}
-.ilus-pantalla-texto {
-  fill: #34d399;
-  font: 700 18px "Poppins", sans-serif;
-}
-.ilus-tecla {
-  fill: var(--primario-suave);
-}
-.ilus-papel {
-  fill: #ffffff;
-  stroke: var(--borde);
-  stroke-width: 1.5;
-}
-.ilus-linea {
-  stroke: #cbd5e1;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.ilus-moneda {
-  fill: #fbbf24;
-  stroke: #d97706;
-  stroke-width: 2;
-}
-.ilus-billete {
-  fill: #34d399;
-  stroke: #059669;
-  stroke-width: 2;
-}
-.ilus-check {
-  fill: #16a34a;
-}
-
-/* =========================================================
-   10. PIE DE PÁGINA
-   ========================================================= */
-.pie {
-  max-width: 30rem; /* mismo ancho que el contenido */
-  margin: 0 auto;
-  /* 4rem abajo: deja libre la etiqueta "Powered by Netlify" de la esquina.
-     env(safe-area-inset-bottom) = espacio de la barra de gestos del iPhone */
-  padding: 0.5rem 1rem calc(4rem + env(safe-area-inset-bottom));
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--texto-suave);
-}
-
-.pie p {
-  margin: 0.35rem 0;
-}
-
-/* Píldora con el candado (mismo estilo que los filtros) */
-.pie .pie-privacidad {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--borde);
-  border-radius: 50rem;
-}
-
-.pie .icono {
-  width: 0.9rem;
-  height: 0.9rem;
-  flex-shrink: 0;
-}
-
-.pie a {
-  color: var(--primario-texto);
-  text-decoration: none;
-}
-
-.pie a:hover {
-  text-decoration: underline;
-}
-
-/* =========================================================
-   10. COMPROBANTE DE DEPÓSITO (foto)
-   ========================================================= */
-.campo-comprobante .botones-foto {
-  justify-content: flex-start;
-  margin-bottom: 0;
-}
-
-/* Miniatura en el formulario antes de guardar */
-.comprobante-previa {
-  display: block;
-  max-width: 100%;
-  max-height: 12rem;
-  margin-bottom: 0.5rem;
-  border: 1px solid var(--borde);
-  border-radius: 0.75rem;
-  object-fit: contain;
-}
-
-/* Foto grande en la ventana "Comprobante de depósito" */
-.comprobante-imagen {
-  display: block;
-  width: 100%;
-  max-height: 60vh;
-  object-fit: contain;
-  border-radius: 0.75rem;
-  background: var(--fondo-1);
-}
-
-/* =========================================================
-   11. VERSIÓN 1.5.0: VISTAS, OT, DESCUENTOS Y NAVEGACIÓN
-   ========================================================= */
-
-/* --- Ayudas pequeñas que se usan en varias vistas --- */
-.naranja {
-  color: var(--naranja-texto);
-}
-.amarillo {
-  color: var(--amarillo);
-}
-.texto-suave {
-  color: var(--texto-suave);
-}
-.sin-margen {
-  margin: 0;
-}
-
-/* Dos cosas en una fila: una a la izquierda y otra a la derecha */
-.fila-separada {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-/* Textarea con el mismo estilo que los inputs */
-.campo textarea {
-  width: 100%;
-  padding: 0.75rem;
-  background: var(--fondo-1);
-  border: 1px solid var(--borde);
-  border-radius: 0.75rem;
-  font: inherit;
-  color: inherit;
-  resize: vertical;
-}
-.campo textarea:focus {
-  outline: 2px solid var(--primario);
-  outline-offset: 1px;
-}
-
-.formulario {
-  display: grid;
-  gap: 1rem;
-}
-.formulario .boton-texto {
-  margin-top: 0;
-}
-
-.campo-titulo {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.9rem;
-  color: var(--texto-suave);
-}
-.campo-ayuda {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--texto-suave);
-}
-
-/* Mensaje de error debajo de un formulario */
-.mensaje-error {
-  margin: 0;
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.75rem;
-  background: rgba(248, 113, 113, 0.12);
-  color: var(--rojo);
-  font-size: 0.85rem;
-}
-
-/* Avisos (amarillo = algo pendiente de hacer) */
-.aviso {
-  margin: 0.75rem 0 0;
-  padding: 0.7rem 0.9rem;
-  border-radius: 0.75rem;
-  font-size: 0.85rem;
-}
-.aviso-pendiente,
-.aviso-revisar {
-  background: rgba(251, 191, 36, 0.12);
-  color: var(--amarillo);
-}
-.aviso-sobrante {
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--texto-suave);
-}
-.aviso-revisar {
-  margin: 0;
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.75rem;
-  font-size: 0.8rem;
-}
-
-/* Un <a> que se ve como botón: sin subrayado y centrado */
-.boton-enlace {
-  display: block;
-  text-align: center;
-  text-decoration: none;
-}
-.vista > .boton-principal {
-  width: auto;
-  margin: 0 1rem;
-}
-a.boton-secundario {
-  justify-content: center;
-  text-decoration: none;
-  color: inherit;
-}
-
-/* "Ver todas las OT →" */
-.enlace-ver,
-.enlace-volver {
-  display: inline-block;
-  color: var(--primario-texto);
-  text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.enlace-ver {
-  margin-top: 0.75rem;
-}
-.enlace-volver {
-  margin-bottom: 0.75rem;
-}
-
-/* Etiquetas de estado de OT (mismo estilo que .etiqueta-verde) */
-.etiqueta-pendiente {
-  background: rgba(251, 191, 36, 0.15);
-  color: var(--amarillo);
-}
-.etiqueta-valida {
-  background: rgba(52, 211, 153, 0.15);
-  color: var(--verde);
-}
-.etiqueta-no-valida {
-  background: rgba(248, 113, 113, 0.15);
-  color: var(--rojo);
-}
-a.etiqueta {
-  text-decoration: none;
-}
-
-/* --- Selector de mes en vistas sin encabezado propio --- */
-.vista > .historial-mes-fila {
-  margin: 1rem 1rem 0;
-}
-
-/* =========================================================
-   12. INICIO
-   ========================================================= */
-/* Rayita blanca de la meta sobre el anillo */
-.anillo-meta {
-  stroke: var(--texto);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-/* Bajo la meta, el anillo se pinta rojo */
-.anillo-progreso.bajo-meta {
-  stroke: var(--rojo);
-}
-
-/* Descuadres permitidos: un cuadrito por cada uno */
-.permitidos {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--borde);
-  font-size: 0.9rem;
-}
-.permitidos p {
-  margin: 0.5rem 0 0;
-  font-size: 0.8rem;
-  color: var(--texto-suave);
-}
-.permitidos-barra {
-  display: flex;
-  gap: 0.3rem;
-  margin-top: 0.6rem;
-}
-.permitidos-barra span {
-  flex: 1;
-  height: 0.6rem;
-  border-radius: 0.2rem;
-  background: var(--borde);
-}
-.permitidos-barra span.usado {
-  background: var(--naranja);
-}
-.permitidos-barra span.pasado {
-  background: var(--rojo);
-}
-
-/* Tarjeta con borde amarillo (OT pendientes) */
-.tarjeta-aviso {
-  border-color: rgba(251, 191, 36, 0.45);
-}
-
-/* Lista sencilla: texto a la izquierda, monto a la derecha */
-.lista-simple,
-.lista-detalle,
-.lista-ot {
-  list-style: none;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.5rem;
-}
-.lista-ot {
-  margin: 0;
-  gap: 0.75rem;
-}
-.item-simple {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.7rem 0.8rem;
-  background: var(--fondo-1);
-  border: 1px solid var(--borde);
-  border-radius: 0.75rem;
-  color: inherit;
-  text-decoration: none;
-}
-a.item-simple:hover {
-  border-color: var(--primario);
-}
-.item-simple > span:first-child {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0; /* deja que el texto largo se corte en vez de desbordar */
-}
-.item-simple small {
-  color: var(--texto-suave);
-  font-size: 0.75rem;
-}
-.item-simple .etiqueta {
-  justify-self: start;
-}
-.monto-derecha {
-  display: grid;
-  text-align: right;
-  flex-shrink: 0;
-}
-
-/* Montos grandes */
-.monto-etiqueta {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--texto-suave);
-}
-.monto-grande {
-  display: block;
-  font-size: 1.8rem;
-  line-height: 1.2;
-}
-.monto-gigante {
-  display: block;
-  font-size: 2.6rem;
-  line-height: 1.2;
-  margin: 0.25rem 0;
-}
-
-/* Dos (o cuatro) cajitas de montos */
-.mini-dos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.mini-dos > div {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.7rem;
-  background: var(--fondo-1);
-  border-radius: 0.75rem;
-}
-.mini-dos span,
-.mini-dos small {
-  font-size: 0.75rem;
-  color: var(--texto-suave);
-}
-.mini-dos strong {
-  font-size: 1.1rem;
-}
-
-/* =========================================================
-   13. TURNOS: bloque de diferencia y monto
-   ========================================================= */
-.bloque-diferencia {
-  display: grid;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px dashed var(--borde);
-  border-radius: 0.75rem;
-}
-
-/* Input con "$" u "OT-" pegado a la izquierda */
-.campo-monto,
-.campo-prefijo {
-  display: flex;
-  align-items: center;
-  background: var(--fondo-1);
-  border: 1px solid var(--borde);
-  border-radius: 0.75rem;
-}
-.campo-monto > span,
-.campo-prefijo > span {
-  padding-left: 0.75rem;
-  color: var(--texto-suave);
-  font-weight: 600;
-}
-.campo .campo-monto input,
-.campo .campo-prefijo input {
-  border: none;
-  background: none;
-  padding-left: 0.35rem;
-}
-.campo-monto:focus-within,
-.campo-prefijo:focus-within {
-  outline: 2px solid var(--primario);
-  outline-offset: 1px;
-}
-.campo-monto input:focus,
-.campo-prefijo input:focus {
-  outline: none;
-}
-
-.ot-del-turno .lista-simple {
-  margin: 0 0 0.75rem;
-}
-
-/* Fila de monto + etiquetas dentro de un registro del historial */
-.registro-fila {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.9rem;
-}
-
-/* =========================================================
-   14. OT
+   12. OT
    ========================================================= */
 /* Tres cajitas de resumen: pendientes, válidas, no válidas */
 .resumen-tres {
@@ -1648,8 +1329,8 @@ a.item-simple:hover {
 /* Cada OT de la lista: borde de color a la izquierda según su estado */
 .item-ot {
   display: grid;
-  gap: 0.35rem;
-  padding: 0.8rem 0.9rem;
+  gap: 0.3rem;
+  padding: 0.85rem 0.95rem;
   background: var(--fondo-1);
   border: 1px solid var(--borde);
   border-left: 4px solid var(--amarillo);
@@ -1833,7 +1514,7 @@ a.item-simple:hover {
 }
 
 /* =========================================================
-   15. DESCUENTOS
+   13. DESCUENTOS
    ========================================================= */
 .tarjeta-saldo {
   text-align: center;
@@ -1868,8 +1549,305 @@ a.item-simple:hover {
 #registrar-descuento {
   margin-bottom: 0.5rem;
 }
-.boton-ancho {
+
+/* =========================================================
+   14. VENTANAS (registro y menú de perfil)
+   ========================================================= */
+.dialogo {
+  width: calc(100% - 2rem);
+  max-width: 24rem;
+  padding: 1.5rem 1.25rem 1rem;
+  background: var(--tarjeta);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 1rem;
+  text-align: center;
+}
+
+/* Fondo oscuro detrás de la ventana */
+.dialogo::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.dialogo h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere; /* nombres largos sin espacios no se salen */
+}
+
+.dialogo-texto {
+  margin: 0 0 1.25rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.dialogo .campo {
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+/* Avatar de la ventana de registro: se puede tocar para elegir foto */
+.avatar-editable {
+  cursor: pointer;
+}
+
+.botones-foto {
+  display: flex;
+  flex-wrap: wrap; /* si no caben en una fila, bajan a la siguiente */
   justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Bloque "Recordatorios (opcionales)" del menú de perfil */
+.recordatorios {
+  margin: 1rem 0 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+  text-align: left;
+}
+
+.recordatorios h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.recordatorios h3 span {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.recordatorios .grupo {
+  margin: 0.5rem 0 0.25rem;
+}
+
+/* Opciones de duración un poco más pequeñas que las del formulario */
+.recordatorios .segmentado .opcion span {
+  padding: 0.5rem 0.25rem;
+  font-size: 0.85rem;
+}
+
+/* Texto de ayuda pequeño debajo de los botones (ej: recordatorios) */
+.dialogo-ayuda {
+  margin: 0.4rem 0 0.25rem;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+
+/* Botón secundario a todo el ancho (Agregar persona, Recordatorio, Cerrar sesión) */
+.boton-ancho {
+  width: 100%;
+  color: inherit; /* para que un enlace <a> se vea igual que un botón */
+  text-decoration: none;
+  justify-content: center;
+  margin-top: 0.5rem;
+  padding: 0.8rem;
+  font-size: 0.95rem;
+}
+
+.boton-salir {
+  color: var(--rojo);
+}
+
+/* "Eliminar perfil": texto rojo pequeño, para que no se toque sin querer */
+.boton-texto.boton-eliminar {
+  color: var(--rojo);
+  font-size: 0.85rem;
+}
+
+.boton-salir:hover {
+  border-color: var(--rojo);
+  color: var(--rojo);
+}
+
+/* Lista "¿Quién va a registrar?": una fila por persona */
+.lista-usuarios {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 50vh;
+  overflow-y: auto; /* si hay muchas personas, se desplaza */
+}
+
+.usuario-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  text-align: left;
+  font-weight: 500;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.usuario-opcion:hover {
+  border-color: var(--primario);
+}
+
+/* Botón sin borde para acciones secundarias (Cancelar, Cerrar) */
+.boton-texto {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: none;
+  border: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.boton-texto:hover {
+  color: var(--texto);
+}
+
+/* =========================================================
+   15. VISTAS Y AYUDAS COMUNES (desde la 1.5.0)
+   ========================================================= */
+
+/* --- Ayudas pequeñas que se usan en varias vistas --- */
+.naranja {
+  color: var(--naranja-texto);
+}
+.amarillo {
+  color: var(--amarillo);
+}
+.texto-suave {
+  color: var(--texto-suave);
+}
+.sin-margen {
+  margin: 0;
+}
+
+/* Dos cosas en una fila: una a la izquierda y otra a la derecha */
+.fila-separada {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Textarea con el mismo estilo que los inputs */
+.campo textarea {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--fondo-1);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+.campo textarea:focus {
+  outline: 2px solid var(--primario);
+  outline-offset: 1px;
+}
+
+.formulario {
+  display: grid;
+  gap: 1rem;
+}
+.formulario .boton-texto {
+  margin-top: 0;
+}
+
+.campo-titulo {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+.campo-ayuda {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+/* Mensaje de error debajo de un formulario */
+.mensaje-error {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.75rem;
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--rojo);
+  font-size: 0.85rem;
+}
+
+/* Avisos (amarillo = algo pendiente de hacer) */
+.aviso {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
+}
+.aviso-pendiente,
+.aviso-revisar {
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--amarillo);
+}
+.aviso-sobrante {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--texto-suave);
+}
+.aviso-revisar {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+}
+
+/* Un <a> que se ve como botón: sin subrayado y centrado */
+.boton-enlace {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+.vista > .boton-principal {
+  width: auto;
+  margin: 0 1rem;
+}
+a.boton-secundario {
+  justify-content: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* "Ver todas las OT →" */
+.enlace-ver,
+.enlace-volver {
+  display: inline-block;
+  color: var(--primario-texto);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.enlace-ver {
+  margin-top: 0.75rem;
+}
+.enlace-volver {
+  margin-bottom: 0.75rem;
+}
+
+/* Etiquetas de estado de OT (mismo estilo que .etiqueta-verde) */
+.etiqueta-pendiente {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--amarillo);
+}
+.etiqueta-valida {
+  background: rgba(52, 211, 153, 0.15);
+  color: var(--verde);
+}
+.etiqueta-no-valida {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--rojo);
+}
+a.etiqueta {
+  text-decoration: none;
+}
+
+/* --- Selector de mes en vistas sin encabezado propio --- */
+.vista > .historial-mes-fila {
+  margin: 1rem 1rem 0;
 }
 
 /* =========================================================
@@ -1942,7 +1920,51 @@ body {
 }
 
 /* =========================================================
-   MODO EN LÍNEA (Supabase): estado de envíos, avisos, etiquetas
+   17. PIE DE PÁGINA
+   ========================================================= */
+.pie {
+  max-width: 30rem; /* mismo ancho que el contenido */
+  margin: 0 auto;
+  /* 4rem abajo: deja libre la etiqueta "Powered by Netlify" de la esquina.
+     env(safe-area-inset-bottom) = espacio de la barra de gestos del iPhone */
+  padding: 0.5rem 1rem calc(4rem + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+}
+
+.pie p {
+  margin: 0.35rem 0;
+}
+
+/* Píldora con el candado (mismo estilo que los filtros) */
+.pie .pie-privacidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 50rem;
+}
+
+.pie .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+}
+
+.pie a {
+  color: var(--primario-texto);
+  text-decoration: none;
+}
+
+.pie a:hover {
+  text-decoration: underline;
+}
+
+/* =========================================================
+   18. MODO EN LÍNEA (Supabase): estado de envíos, avisos, etiquetas, ventanas, buscador, mis auxiliares
    ========================================================= */
 /* Píldora del encabezado: "Al día", "Enviando 2…", "Sin conexión" */
 .estado-sync {
@@ -2333,7 +2355,7 @@ body:not(.rol-coordinador) .nav-coordinador {
   list-style: none;
 }
 .aux-item {
-  padding: 0.8rem;
+  padding: 0.9rem;
   background: var(--fondo-1);
   border: 1px solid var(--borde);
   border-radius: 0.9rem;
@@ -2366,9 +2388,9 @@ body:not(.rol-coordinador) .nav-coordinador {
 }
 .aux-porcentaje {
   flex: none;
-  min-width: 3.4rem;
-  padding: 0.3rem 0.55rem;
-  border-radius: 50rem;
+  min-width: 3.9rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.8rem;
   background: var(--tarjeta);
   border: 1px solid var(--borde);
   color: var(--texto-suave);
@@ -2378,14 +2400,14 @@ body:not(.rol-coordinador) .nav-coordinador {
 }
 .aux-acciones {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
   margin-top: 0.7rem;
 }
 .aux-acciones .boton-secundario {
   justify-content: center;
-  padding: 0.5rem 0.3rem;
-  font-size: 0.78rem;
+  padding: 0.55rem 0.3rem;
+  font-size: 0.82rem;
 }
 .lista-reincorporar {
   max-height: 50vh;
@@ -2439,7 +2461,7 @@ body:not(.rol-coordinador) .nav-coordinador {
 }
 
 /* =========================================================
-   GRÁFICA DE CUMPLIMIENTO POR AUXILIAR (grafica-cumplimiento.js)
+   19. COORDINADOR: GRÁFICA DE CUMPLIMIENTO POR AUXILIAR (grafica-cumplimiento.js)
    Barras horizontales: verde = a favor, ámbar = esperan respuesta,
    pista gris = en contra. Línea vertical = meta (--meta, la pone JS).
    ========================================================= */
@@ -2578,7 +2600,166 @@ button.grafica-fila:focus-visible {
 }
 
 /* =========================================================
-   REPORTE PARA IMPRIMIR / PDF (reporte-coordinador.js)
+   20. COORDINADOR: NECESITAN MEJORAR (mejorar.js)
+   ========================================================= */
+.mejorar-mes {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+.mejorar-todos,
+.mejorar-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.mejorar-todos input,
+.mejorar-opcion input,
+.mejorar-item input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--primario);
+  flex-shrink: 0;
+}
+.lista-mejorar {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mejorar-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.9rem;
+  background: var(--fondo-1);
+  cursor: pointer;
+}
+.mejorar-item.elegido {
+  border-color: var(--primario);
+  box-shadow: inset 0 0 0 1px var(--primario);
+}
+.mejorar-item input {
+  margin-top: 0.15rem;
+}
+.mejorar-textos {
+  display: grid;
+  flex: 1;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.mejorar-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.mejorar-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mejorar-valor {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mejorar-textos small {
+  color: var(--texto-suave);
+}
+.mejorar-celular.sin-celular {
+  color: var(--amarillo) !important;
+}
+.mejorar-pista {
+  height: 0.5rem;
+}
+.chip-boton {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 50rem;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chip-boton:hover,
+.chip-boton:focus-visible {
+  border-color: var(--primario);
+  color: var(--primario-texto);
+}
+#mejorar-plantillas {
+  margin: 0.25rem 0 0.9rem;
+}
+.mejorar-vista {
+  margin: 0 0 0.9rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
+  background: color-mix(in srgb, #25d366 14%, var(--fondo-1));
+  border: 1px solid color-mix(in srgb, #25d366 30%, var(--borde));
+}
+.mejorar-vista-titulo {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.mejorar-vista p {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 0.88rem;
+}
+.lista-enviados {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.enviado-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.8rem;
+  background: var(--fondo-1);
+}
+.enviado-textos {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+/* Verde oficial de WhatsApp, con texto oscuro para que se lea bien */
+.boton-whatsapp {
+  flex-shrink: 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 50rem;
+  background: #25d366;
+  color: #062c16;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.boton-whatsapp.abierto {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #25d366;
+  color: var(--texto);
+}
+.boton-whatsapp.abierto::before {
+  content: "✓ ";
+}
+.enviado-sin-celular {
+  color: var(--amarillo);
+}
+
+/* =========================================================
+   21. COORDINADOR: REPORTE PARA IMPRIMIR / PDF (reporte-coordinador.js)
    En pantalla no se ve. Al imprimir se esconde toda la app y solo
    sale la hoja, siempre en colores claros (papel blanco).
    ========================================================= */
@@ -2689,7 +2870,140 @@ button.grafica-fila:focus-visible {
 }
 
 /* =========================================================
-   INICIO DE SESIÓN (dialogo-sesion) · diseño 11/12/2026
+   22. CARÁTULA DEL MODO LOCAL (¿quién va a registrar?)
+   ========================================================= */
+/* Es un <dialog> que ocupa TODA la pantalla, como el inicio de Facebook */
+.caratula {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--fondo-1);
+  color: var(--texto);
+}
+
+/* Contenido centrado con el mismo ancho que la app */
+.caratula-contenido {
+  position: relative;
+  max-width: 30rem;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Botón de tema en la esquina de la carátula */
+.caratula .boton-tema {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+.caratula-ilustracion {
+  width: min(16rem, 75%);
+  margin: 0 auto 0.5rem;
+}
+
+.caratula-marca {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1rem;
+}
+
+.caratula h1 {
+  margin: 0.25rem 0;
+  font-size: 1.8rem;
+}
+
+.caratula-lema {
+  margin: 0 0 1.5rem;
+  color: var(--texto-suave);
+}
+
+/* Versión y autor al pie de la carátula */
+.caratula-creditos {
+  margin: 1.25rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.caratula-creditos strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Tarjeta blanca/oscura con la lista de personas */
+.caratula-tarjeta {
+  margin: 0;
+  text-align: left;
+}
+
+.caratula-tarjeta h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.caratula-tarjeta .lista-usuarios:empty {
+  display: none;
+}
+
+/* Colores de la ilustración: usan las variables, así cambian con el tema */
+.ilus-fondo {
+  fill: var(--tarjeta);
+  stroke: var(--borde);
+  stroke-width: 2;
+}
+.ilus-cuerpo {
+  fill: var(--primario);
+}
+.ilus-oscuro {
+  fill: var(--primario-oscuro);
+}
+.ilus-pantalla {
+  fill: #0f172a;
+}
+.ilus-pantalla-texto {
+  fill: #34d399;
+  font: 700 18px "Poppins", sans-serif;
+}
+.ilus-tecla {
+  fill: var(--primario-suave);
+}
+.ilus-papel {
+  fill: #ffffff;
+  stroke: var(--borde);
+  stroke-width: 1.5;
+}
+.ilus-linea {
+  stroke: #cbd5e1;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ilus-moneda {
+  fill: #fbbf24;
+  stroke: #d97706;
+  stroke-width: 2;
+}
+.ilus-billete {
+  fill: #34d399;
+  stroke: #059669;
+  stroke-width: 2;
+}
+.ilus-check {
+  fill: #16a34a;
+}
+
+/* =========================================================
+   23. INICIO DE SESIÓN (dialogo-sesion)
    Fondo con dos manchas de color, logo, tarjeta con sombra, campos
    con ícono y botón para ver la contraseña. Usa las variables del
    tema: se adapta solo a claro y oscuro.
@@ -2911,166 +3225,7 @@ button.grafica-fila:focus-visible {
 }
 
 /* =========================================================
-   NECESITAN MEJORAR (mejorar.js)
-   ========================================================= */
-.mejorar-mes {
-  color: var(--texto-suave);
-  font-size: 0.85rem;
-}
-.mejorar-todos,
-.mejorar-opcion {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0 0 0.6rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.mejorar-todos input,
-.mejorar-opcion input,
-.mejorar-item input {
-  width: 1.2rem;
-  height: 1.2rem;
-  accent-color: var(--primario);
-  flex-shrink: 0;
-}
-.lista-mejorar {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mejorar-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--borde);
-  border-radius: 0.9rem;
-  background: var(--fondo-1);
-  cursor: pointer;
-}
-.mejorar-item.elegido {
-  border-color: var(--primario);
-  box-shadow: inset 0 0 0 1px var(--primario);
-}
-.mejorar-item input {
-  margin-top: 0.15rem;
-}
-.mejorar-textos {
-  display: grid;
-  flex: 1;
-  gap: 0.35rem;
-  min-width: 0;
-}
-.mejorar-fila {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.mejorar-nombre {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mejorar-valor {
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-}
-.mejorar-textos small {
-  color: var(--texto-suave);
-}
-.mejorar-celular.sin-celular {
-  color: var(--amarillo) !important;
-}
-.mejorar-pista {
-  height: 0.5rem;
-}
-.chip-boton {
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--borde);
-  border-radius: 50rem;
-  background: transparent;
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.chip-boton:hover,
-.chip-boton:focus-visible {
-  border-color: var(--primario);
-  color: var(--primario-texto);
-}
-#mejorar-plantillas {
-  margin: 0.25rem 0 0.9rem;
-}
-.mejorar-vista {
-  margin: 0 0 0.9rem;
-  padding: 0.85rem 0.95rem;
-  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
-  background: color-mix(in srgb, #25d366 14%, var(--fondo-1));
-  border: 1px solid color-mix(in srgb, #25d366 30%, var(--borde));
-}
-.mejorar-vista-titulo {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--texto-suave);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.mejorar-vista p {
-  margin: 0;
-  white-space: pre-line;
-  font-size: 0.88rem;
-}
-.lista-enviados {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.enviado-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--borde);
-  border-radius: 0.8rem;
-  background: var(--fondo-1);
-}
-.enviado-textos {
-  display: grid;
-  gap: 0.1rem;
-  min-width: 0;
-}
-/* Verde oficial de WhatsApp, con texto oscuro para que se lea bien */
-.boton-whatsapp {
-  flex-shrink: 0;
-  padding: 0.55rem 0.95rem;
-  border-radius: 50rem;
-  background: #25d366;
-  color: #062c16;
-  font-weight: 700;
-  font-size: 0.85rem;
-  text-decoration: none;
-}
-.boton-whatsapp.abierto {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px #25d366;
-  color: var(--texto);
-}
-.boton-whatsapp.abierto::before {
-  content: "✓ ";
-}
-.enviado-sin-celular {
-  color: var(--amarillo);
-}
-
-/* =========================================================
-   AJUSTES PARA CELULARES (revisión de diseño 11/12/2026)
+   24. AJUSTES PARA CELULARES (revisión de diseño 11/12/2026)
    Revisado en 320, 360, 390 y 430 px de ancho. La causa de casi todos
    los desbordes: en una cuadrícula (grid), una columna "1fr" NO se
    encoge por debajo de su palabra más larga ("Cumplimiento",
@@ -3088,24 +3243,11 @@ button.grafica-fila:focus-visible {
 .grafica-filas {
   grid-template-columns: minmax(0, 1fr);
 }
-.contadores {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.fila-dos {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.aux-acciones {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 .aux-acciones .boton-secundario {
   min-width: 0;
   white-space: normal;
   line-height: 1.2;
 }
-.registro {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-}
-.registro-info strong,
 .aux-textos small,
 .item-simple strong,
 .item-simple small,
@@ -3175,9 +3317,7 @@ button.grafica-fila:focus-visible {
    (cortarla con "…" se veía peor) */
 .encabezado p {
   min-width: 0;
-  font-size: 0.72rem;
   line-height: 1.25;
-  letter-spacing: 0.08rem;
 }
 .encabezado h1 {
   overflow-wrap: anywhere;
@@ -3242,9 +3382,12 @@ button.grafica-fila:focus-visible {
     font-size: 0.68rem;
     padding-bottom: 0.6rem;
   }
-  .registro {
-    column-gap: 0.5rem;
-    padding: 0.8rem 0.7rem;
+  .registro-boton {
+    gap: 0.5rem;
+    padding-inline: 0.55rem 0.4rem;
+  }
+  .registro-extra {
+    padding-left: 0.7rem;
   }
   .tarjeta {
     padding-inline: 0.9rem;
@@ -3282,7 +3425,7 @@ button.grafica-fila:focus-visible {
 }
 
 /* =========================================================
-   PANEL DEL COORDINADOR 2 (rediseño 12/12/2026)
+   25. PANEL DEL COORDINADOR (rediseño 12/12/2026)
    Revisión de OT más clara, Auxiliares con "Opciones", Mejorar por
    pasos, hoja de acciones y ventana de contraseña personal.
    ========================================================= */
@@ -3370,10 +3513,6 @@ button.grafica-fila:focus-visible {
 }
 
 /* --- Cada OT de la bandeja --- */
-.item-ot {
-  gap: 0.3rem;
-  padding: 0.85rem 0.95rem;
-}
 .ot-cabeza {
   display: flex;
   align-items: baseline;
@@ -3593,9 +3732,6 @@ button.grafica-fila:focus-visible {
 }
 
 /* --- Mis auxiliares --- */
-.aux-item {
-  padding: 0.9rem;
-}
 .aux-nombre {
   font-size: 0.98rem;
 }
@@ -3612,9 +3748,6 @@ button.grafica-fila:focus-visible {
 .aux-porcentaje {
   display: grid;
   gap: 0;
-  min-width: 3.9rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.8rem;
   line-height: 1.2;
 }
 .aux-porcentaje strong {
@@ -3627,10 +3760,6 @@ button.grafica-fila:focus-visible {
 }
 .aux-porcentaje.verde strong { color: var(--verde); }
 .aux-porcentaje.rojo strong { color: var(--rojo); }
-.aux-acciones .boton-secundario {
-  font-size: 0.82rem;
-  padding: 0.55rem 0.3rem;
-}
 
 /* --- Hoja de acciones (sube desde abajo) --- */
 .hoja-acciones {
@@ -3766,4 +3895,108 @@ button.grafica-fila:focus-visible {
   .ficha-monto .monto-grande { font-size: 1.9rem; }
   .boton-decision strong { font-size: 0.95rem; }
   .contrasena-reglas { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* =========================================================
+   26. REDISEÑO 1.8.1: HOJA PARA REGISTRAR TURNO Y FILTROS CON CONTEO
+   =========================================================
+   Va al final: corrige reglas generales de .dialogo (centrado, ancho
+   máximo y margen de .campo) para la hoja #dialogo-turno. */
+
+/* Botón "+ Registrar turno" arriba del historial */
+.vista > .boton-registrar {
+  margin: 1rem 1rem 0;
+}
+
+/* Filtros del historial (1.8.1): 3 pestañas iguales con su número,
+   como las de la bandeja del coordinador */
+#filtros-turnos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+#filtros-turnos .filtro {
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  padding: 0.45rem 0.3rem;
+  border-radius: 0.8rem;
+  line-height: 1.2;
+}
+#filtros-turnos .filtro span {
+  font-size: 0.72rem;
+}
+.filtro-cuenta {
+  font-size: 1.05rem;
+}
+
+/* Accesos rápidos: el texto centrado aunque el botón sea un <a> */
+.accesos-rapidos > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* La hoja: sube desde abajo, ocupa el ancho del celular y se desliza
+   por dentro si el formulario es largo */
+.dialogo.hoja-turno {
+  width: min(100%, 32rem);
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 1.4rem 1.4rem 0 0;
+  text-align: left;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialogo.hoja-turno[open] {
+  animation: hoja-sube 0.22s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialogo.hoja-turno[open] { animation: none; }
+}
+/* En computadora: ventana centrada en vez de hoja pegada abajo */
+@media (min-width: 40rem) {
+  .dialogo.hoja-turno {
+    margin: auto;
+    border-radius: 1.2rem;
+    max-height: 88dvh;
+  }
+}
+/* Título y botón cerrar: quedan fijos arriba al deslizar */
+.hoja-cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 -1rem 0.75rem;
+  padding: 1rem 1rem 0.75rem;
+  background: var(--tarjeta);
+  border-bottom: 1px solid var(--borde);
+}
+.hoja-cabeza h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.boton-cerrar {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--fondo-1);
+  cursor: pointer;
+}
+.boton-cerrar:hover,
+.boton-cerrar:focus-visible {
+  border-color: var(--primario);
+}
+.hoja-turno .campo {
+  margin-bottom: 0; /* el formulario ya separa sus campos */
 }

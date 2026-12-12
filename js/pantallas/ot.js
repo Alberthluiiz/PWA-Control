@@ -22,18 +22,7 @@ import { mismoId } from "../utilidades/ids.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { etiquetaSync, textoSync } from "./etiqueta-sync.js";
 import { confirmar } from "../utilidades/dialogos.js";
-
-const $ = (selector) => document.querySelector(selector);
-
-// Crear un elemento con clase y texto en una línea:
-//   crear("strong", "rojo", "$0,45") → <strong class="rojo">$0,45</strong>
-//   El texto va con textContent: nunca se interpreta como HTML.
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { $, crear } from "../utilidades/dom.js";
 
 const etiquetaEstado = (ot) => crear("span", `etiqueta etiqueta-${ESTADOS_OT[ot.estado].clase}`, ESTADOS_OT[ot.estado].texto);
 const claseMonto = { pendiente: "amarillo", valida: "verde", "no-valida": "rojo" };

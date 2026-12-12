@@ -15,13 +15,7 @@
    ========================================================= */
 import { graficaCumplimiento, ordenarParaGrafica } from "./grafica-cumplimiento.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
-
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { crear } from "../utilidades/dom.js";
 
 // Arma la hoja (sin imprimir). Separado para poder probarlo.
 export function armarReporte({ filas, nombreMes, coordinador, meta, ahora = new Date() }) {

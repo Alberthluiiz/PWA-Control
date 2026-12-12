@@ -1,9 +1,13 @@
 /* =========================================================
-   VISTA: TURNOS (formulario + historial del mes)
+   VISTA: TURNOS (historial del mes + hoja para registrar)
    =========================================================
    Direcciones:
-     #turnos               → registrar un turno nuevo
-     #turnos/editar/<id>   → cargar ese turno en el formulario
+     #turnos               → historial del mes
+     #turnos/nuevo         → abre la hoja para registrar un turno
+     #turnos/editar/<id>   → abre la hoja con ese turno cargado
+   Desde la 1.8.1 el formulario vive en una hoja (#dialogo-turno) que sube
+   desde abajo, y el historial va agrupado por día con filas compactas:
+   tocar una fila abre sus acciones (editar, ver OT, comprobante, eliminar).
    ========================================================= */
 import { registrarVista, refrescar, ir } from "./navegacion.js";
 import { mesVisible, pintarSelectoresMes, textoMes, irAlMes } from "./estado.js";
@@ -14,15 +18,16 @@ import {
 import { misOT, otDelTurno, ESTADOS_OT, TIPOS_OT, normalizarNumero, validarOT, crearOT, sugerirNombresOR } from "../servicios/ot.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 import { leerFoto } from "../datos/fotos.js";
-import { fechaDeHoy, formatearFecha } from "../utilidades/fechas.js";
+import { fechaDeHoy, formatearFecha, etiquetaDia } from "../utilidades/fechas.js";
 import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
 import { mismoId } from "../utilidades/ids.js";
 import { esImagenValida } from "../utilidades/seguridad.js";
 import { achicarComprobante } from "../utilidades/imagenes.js";
 import { etiquetaSync } from "./etiqueta-sync.js";
-import { avisar, confirmar } from "../utilidades/dialogos.js";
+import { avisar, confirmar, elegirAccion } from "../utilidades/dialogos.js";
+import { $, crear } from "../utilidades/dom.js";
 
-const $ = (selector) => document.querySelector(selector);
+const dialogoTurno = $("#dialogo-turno");
 const form = $("#form-turno");
 const selectEstaciones = form.elements.estacion;
 const inputFecha = form.elements.fecha;
@@ -40,6 +45,8 @@ let fotoNueva = null; // foto elegida y achicada, aún sin guardar
 let fotoQuitada = false; // se tocó "Quitar foto" al editar
 let urlPrevia = ""; // dirección temporal de la miniatura
 let filtro = "todos";
+const POR_PAGINA = 30; // filas del historial antes de "Ver más"
+let limite = POR_PAGINA;
 
 /* ---------- 1. Preparar el formulario ---------- */
 
@@ -124,7 +131,34 @@ function limpiarFormulario() {
 limpiarFormulario();
 
 // Si cambia la persona, se cancela la edición (nadie guarda en un turno ajeno)
-document.addEventListener("cambio-usuario", limpiarFormulario);
+document.addEventListener("cambio-usuario", () => {
+  limpiarFormulario();
+  if (dialogoTurno.open) dialogoTurno.close();
+});
+
+/* ---------- 1b. La hoja del formulario ---------- */
+function abrirHoja() {
+  if (!dialogoTurno.open) dialogoTurno.showModal();
+  dialogoTurno.scrollTop = 0;
+}
+$("#cerrar-turno").addEventListener("click", () => dialogoTurno.close());
+// Tocar el fondo oscuro (fuera de la hoja) también la cierra
+dialogoTurno.addEventListener("click", (evento) => {
+  if (evento.target === dialogoTurno) dialogoTurno.close();
+});
+// Al cerrar: si se estaba EDITANDO se descarta (nada se guarda sin tocar
+// "Guardar"). Un turno NUEVO a medio llenar se conserva para seguir luego.
+dialogoTurno.addEventListener("close", () => {
+  if (turnoEditando) limpiarFormulario();
+  if (location.hash.startsWith("#turnos/")) {
+    history.replaceState(null, "", "#turnos");
+    refrescar();
+  }
+});
+// Si se navega a otra pantalla (ej. "+ Agregar OT"), la hoja se cierra
+window.addEventListener("hashchange", () => {
+  if (!location.hash.startsWith("#turnos") && dialogoTurno.open) dialogoTurno.close();
+});
 
 /* ---------- 2. Editar un turno ---------- */
 async function empezarEdicion(id) {
@@ -157,7 +191,6 @@ async function empezarEdicion(id) {
   $("#titulo-formulario").textContent = "Editar turno";
   botonGuardar.textContent = "Guardar cambios";
   $("#cancelar-edicion").hidden = false;
-  form.closest(".tarjeta").scrollIntoView({ behavior: "smooth" });
 
   if (turno.comprobante) {
     try {
@@ -293,8 +326,10 @@ form.addEventListener("submit", async (evento) => {
     }
 
     limpiarFormulario();
+    if (dialogoTurno.open) dialogoTurno.close();
     irAlMes(turno.fecha); // mostrar el mes del turno guardado
     filtro = "todos";
+    limite = POR_PAGINA;
     mostrarMensaje(!eraNuevo ? "Turno actualizado" : otNueva && !errorOT ? "Turno y OT registrados" : "Turno registrado");
 
     if (errorOT) {
@@ -314,9 +349,57 @@ form.addEventListener("submit", async (evento) => {
 });
 
 /* ---------- 5. Historial del mes ---------- */
-const iconoLapiz = `<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>`;
-const iconoPapelera = `<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>`;
 const iconoClip = `<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" /></svg>`;
+
+// Lo que se muestra a la derecha de cada fila: "Cuadrada" o el monto
+function valorDelTurno(turno) {
+  if (turno.resultado === "cuadrada") return { texto: "Cuadrada", clase: "verde" };
+  if (!turno.montoCentavos) return { texto: "Sin monto", clase: "texto-suave" };
+  const faltante = turno.tipoDiferencia === "faltante";
+  return { texto: `${faltante ? "−" : "+"}${formatoDinero(turno.montoCentavos)}`, clase: faltante ? "rojo" : "amarillo" };
+}
+
+// Una fila compacta. Todo lo que escribió la persona va con textContent.
+function filaTurno(turno, susOT) {
+  const cuadrada = turno.resultado === "cuadrada";
+  const li = crear("li", `registro ${cuadrada ? "registro-cuadrada" : "registro-descuadre"}`);
+  li.dataset.id = turno.id;
+  if (mismoId(turno.id, turnoEditando)) li.classList.add("editando");
+
+  // Toda la fila es UN botón: abre las acciones del turno
+  const boton = crear("button", "registro-boton");
+  boton.type = "button";
+  boton.setAttribute("aria-label", `Opciones del turno de ${turno.estacion}, ${formatearFecha(turno.fecha)}`);
+  const icono = crear("span", "registro-icono", cuadrada ? "✓" : "!");
+  icono.setAttribute("aria-hidden", "true");
+  const info = crear("span", "registro-info");
+  const detalle = [turno.turno === "fijo" ? "Fijo" : "Reserva"];
+  if (!cuadrada && turno.tipoDiferencia) detalle.push(turno.tipoDiferencia === "faltante" ? "Faltante" : "Sobrante");
+  info.append(crear("strong", "", turno.estacion), crear("small", "", detalle.join(" · ")));
+  const valor = valorDelTurno(turno);
+  const mas = crear("span", "registro-mas", "⋯");
+  mas.setAttribute("aria-hidden", "true");
+  boton.append(icono, info, crear("strong", `registro-valor ${valor.clase}`, valor.texto), mas);
+  li.appendChild(boton);
+
+  // Segunda línea (solo si hay algo que decir): OT, avisos, envío, foto, nota
+  const extra = crear("div", "registro-extra");
+  susOT.forEach((ot) => extra.appendChild(chipOT(ot)));
+  if (!cuadrada && (turno.montoRevisar || !turno.montoCentavos)) {
+    extra.appendChild(crear("span", "etiqueta etiqueta-pendiente", turno.montoCentavos ? "Revisar monto" : "Falta el monto"));
+  }
+  const envio = etiquetaSync(turno);
+  if (envio) extra.appendChild(envio);
+  if (turno.comprobante) {
+    const clip = crear("span", "registro-clip");
+    clip.innerHTML = iconoClip; // ícono fijo (no lleva nada del usuario)
+    clip.title = "Tiene foto del comprobante";
+    extra.appendChild(clip);
+  }
+  if (turno.observacion) extra.appendChild(crear("p", "registro-obs", turno.observacion));
+  if (extra.children.length) li.appendChild(extra);
+  return li;
+}
 
 function pintarHistorial(turnosMes, todasOT) {
   listaHistorial.innerHTML = "";
@@ -327,93 +410,59 @@ function pintarHistorial(turnosMes, todasOT) {
   });
 
   if (visibles.length === 0) {
-    const vacio = document.createElement("li");
-    vacio.className = "historial-vacio";
-    vacio.textContent = turnosMes.length === 0 ? `No hay turnos registrados en ${textoMes()}.` : "No hay turnos con este filtro.";
-    listaHistorial.appendChild(vacio);
+    listaHistorial.appendChild(crear("li", "historial-vacio",
+      turnosMes.length === 0 ? `No hay turnos registrados en ${textoMes()}.` : "No hay turnos con este filtro."));
     return;
   }
 
-  ordenarRecientes(visibles).forEach((turno) => {
-    const cuadrada = turno.resultado === "cuadrada";
-    const li = document.createElement("li");
-    li.className = "registro";
-    li.dataset.id = turno.id;
-    if (mismoId(turno.id, turnoEditando)) li.classList.add("editando");
-
-    // Estructura fija con innerHTML (aquí NO va nada que escriba el usuario)
-    li.innerHTML = `
-      <span class="punto ${cuadrada ? "punto-verde" : "punto-naranja"}"></span>
-      <div class="registro-info"><strong></strong><p></p></div>
-      <div class="registro-etiquetas">
-        <span class="etiqueta ${cuadrada ? "etiqueta-verde" : "etiqueta-roja"}">${cuadrada ? "Cuadrada" : "Descuadre"}</span>
-        <span class="etiqueta ${turno.turno === "fijo" ? "etiqueta-fijo" : "etiqueta-reserva"}">${turno.turno === "fijo" ? "Fijo" : "Reserva"}</span>
-      </div>
-      <div class="registro-acciones">
-        <button type="button" class="editar" aria-label="Editar registro">${iconoLapiz}</button>
-        <button type="button" class="eliminar" aria-label="Eliminar registro">${iconoPapelera}</button>
-      </div>`;
-    // Lo que escribe el usuario va con textContent (más seguro que innerHTML)
-    li.querySelector("strong").textContent = turno.estacion;
-    li.querySelector("p").textContent = formatearFecha(turno.fecha);
-    // En línea: "Sin enviar" si todavía no llegó al servidor
-    const envio = etiquetaSync(turno);
-    if (envio) li.querySelector(".registro-etiquetas").appendChild(envio);
-
-    // Monto del descuadre: "−$0,45 Faltante" en su propia fila
-    if (!cuadrada) {
-      const fila = document.createElement("div");
-      fila.className = "registro-fila";
-      const monto = document.createElement("strong");
-      if (turno.montoCentavos) {
-        const faltante = turno.tipoDiferencia === "faltante";
-        monto.className = faltante ? "rojo" : "amarillo";
-        monto.textContent = `${faltante ? "−" : "+"}${formatoDinero(turno.montoCentavos)} ${faltante ? "faltante" : "sobrante"}`;
-      } else {
-        monto.className = "texto-suave";
-        monto.textContent = "Sin monto";
-      }
-      fila.appendChild(monto);
-      if (turno.montoRevisar || !turno.montoCentavos) {
-        const revisar = document.createElement("span");
-        revisar.className = "etiqueta etiqueta-pendiente";
-        revisar.textContent = turno.montoCentavos ? "Revisar monto" : "Falta el monto";
-        fila.appendChild(revisar);
-      }
-      todasOT.filter((ot) => mismoId(ot.turnoId, turno.id)).forEach((ot) => fila.appendChild(chipOT(ot)));
-      li.appendChild(fila);
+  // Agrupados por día (lo más nuevo arriba), y solo los primeros "limite"
+  const ordenados = ordenarRecientes(visibles);
+  const porDia = new Map();
+  for (const t of ordenados) porDia.set(t.fecha, (porDia.get(t.fecha) || 0) + 1);
+  let diaActual = null;
+  ordenados.slice(0, limite).forEach((turno) => {
+    if (turno.fecha !== diaActual) {
+      diaActual = turno.fecha;
+      const n = porDia.get(diaActual);
+      const titulo = crear("li", "historial-dia");
+      titulo.append(crear("span", "", etiquetaDia(diaActual)), crear("small", "", `${formatearFecha(diaActual)} · ${n} turno${n === 1 ? "" : "s"}`));
+      listaHistorial.appendChild(titulo);
     }
-
-    if (turno.observacion) {
-      const obs = document.createElement("p");
-      obs.className = "registro-obs";
-      obs.textContent = turno.observacion;
-      li.appendChild(obs);
-    }
-    if (turno.comprobante) {
-      const ver = document.createElement("button");
-      ver.type = "button";
-      ver.className = "ver-comprobante";
-      ver.innerHTML = `${iconoClip} Ver comprobante`;
-      li.appendChild(ver);
-    }
-    listaHistorial.appendChild(li);
+    listaHistorial.appendChild(filaTurno(turno, todasOT.filter((ot) => mismoId(ot.turnoId, turno.id))));
   });
+
+  const faltan = ordenados.length - limite;
+  if (faltan > 0) {
+    const li = crear("li", "historial-mas");
+    const boton = crear("button", "boton-secundario boton-ancho", `Ver ${Math.min(faltan, POR_PAGINA)} más (quedan ${faltan})`);
+    boton.type = "button";
+    boton.dataset.verMas = "";
+    li.appendChild(boton);
+    listaHistorial.appendChild(li);
+  }
 }
 
-// Filtros Todos / Cuadres / Descuadres
+// Filtros Todos / Cuadres / Descuadres, con cuántos hay de cada uno
 $("#filtros-turnos").addEventListener("click", (evento) => {
   const boton = evento.target.closest(".filtro");
   if (!boton) return;
   filtro = boton.dataset.filtro;
+  limite = POR_PAGINA;
   refrescar();
 });
 
-function pintarFiltros() {
+const NOMBRES_FILTRO = { todos: "Todos", cuadrados: "Cuadres", descuadrados: "Descuadres" };
+function pintarFiltros(turnosMes) {
+  const cuenta = {
+    todos: turnosMes.length,
+    cuadrados: turnosMes.filter((t) => t.resultado === "cuadrada").length,
+    descuadrados: turnosMes.filter((t) => t.resultado === "no-cuadrada").length,
+  };
   document.querySelectorAll("#filtros-turnos .filtro").forEach((boton) => {
     const elegido = boton.dataset.filtro === filtro;
     boton.classList.toggle("activo", elegido);
     boton.setAttribute("aria-pressed", elegido);
+    boton.replaceChildren(crear("span", "", NOMBRES_FILTRO[boton.dataset.filtro]), crear("strong", "filtro-cuenta", String(cuenta[boton.dataset.filtro])));
   });
 }
 
@@ -431,26 +480,46 @@ async function confirmarEliminar(turno) {
   return confirmar(`${turno.estacion} · ${formatearFecha(turno.fecha)}${detalle}`, { titulo: "¿Eliminar este turno?", aceptar: "Eliminar", peligro: true });
 }
 
-// Delegación de eventos: UN solo "click" en la lista para todos los botones
-listaHistorial.addEventListener("click", async (evento) => {
-  const boton = evento.target.closest(".editar, .eliminar, .ver-comprobante");
-  if (!boton) return;
-  const id = boton.closest(".registro").dataset.id;
-  const turno = await obtenerTurno(id);
-  if (!turno) return;
+// Acciones de un turno (hoja que sube desde abajo)
+async function accionesDeTurno(turno) {
+  const susOT = await otDelTurno(turno.id);
+  const opciones = [{ valor: "editar", texto: "Editar turno", detalle: "Cambiar fecha, estación, resultado o foto" }];
+  if (susOT.length === 1) {
+    opciones.push({ valor: "ot", texto: `Ver ${susOT[0].numero}`, detalle: `OT ${ESTADOS_OT[susOT[0].estado]?.texto.toLowerCase() || ""}` });
+  } else if (susOT.length > 1) {
+    opciones.push({ valor: "editar", texto: `Ver sus ${susOT.length} OT`, detalle: "Se muestran al editar el turno" });
+  }
+  if (turno.comprobante) opciones.push({ valor: "comprobante", texto: "Ver comprobante", detalle: "Foto del depósito" });
+  opciones.push({ valor: "eliminar", texto: "Eliminar turno", detalle: susOT.length ? "También se eliminan sus OT" : "", peligro: true });
+  const valor = valorDelTurno(turno);
+  const eleccion = await elegirAccion({
+    titulo: `${turno.estacion} · ${formatearFecha(turno.fecha)}`,
+    texto: `${turno.turno === "fijo" ? "Fijo" : "Reserva"} · ${valor.texto}`,
+    opciones,
+  });
 
-  if (boton.classList.contains("editar")) {
-    ir(`#turnos/editar/${encodeURIComponent(turno.id)}`);
-  } else if (boton.classList.contains("ver-comprobante")) {
-    abrirComprobante(turno);
-  } else if (await confirmarEliminar(turno)) {
+  if (eleccion === "editar") ir(`#turnos/editar/${encodeURIComponent(turno.id)}`);
+  else if (eleccion === "ot") ir(`#ot/${encodeURIComponent(susOT[0].id)}`);
+  else if (eleccion === "comprobante") abrirComprobante(turno);
+  else if (eleccion === "eliminar" && (await confirmarEliminar(turno))) {
     await eliminarTurno(turno);
-    if (mismoId(turnoEditando, turno.id)) {
-      limpiarFormulario();
-      history.replaceState(null, "", "#turnos");
-    }
+    if (mismoId(turnoEditando, turno.id)) limpiarFormulario();
     refrescar();
   }
+}
+
+// Delegación de eventos: UN solo "click" en la lista para todas las filas
+listaHistorial.addEventListener("click", async (evento) => {
+  if (evento.target.closest("[data-ver-mas]")) {
+    limite += POR_PAGINA;
+    refrescar();
+    return;
+  }
+  if (evento.target.closest("a")) return; // chapita de OT: su propio enlace
+  const fila = evento.target.closest(".registro-boton");
+  if (!fila) return;
+  const turno = await obtenerTurno(fila.closest(".registro").dataset.id);
+  if (turno) accionesDeTurno(turno);
 });
 
 /* ---------- 6. Ver comprobante ---------- */
@@ -480,15 +549,30 @@ dialogoComprobante.addEventListener("close", () => {
 });
 
 /* ---------- 7. Mostrar la vista ---------- */
+let mesPintado = "";
 async function mostrar(parametros) {
   const [accion, id] = parametros;
-  if (accion === "editar" && id && !mismoId(id, turnoEditando)) await empezarEdicion(id);
+  if (accion === "editar" && id) {
+    if (!mismoId(id, turnoEditando)) await empezarEdicion(id);
+    if (turnoEditando) abrirHoja();
+  } else if (accion === "nuevo") {
+    if (turnoEditando) limpiarFormulario();
+    abrirHoja();
+  } else if (dialogoTurno.open) {
+    if (turnoEditando) limpiarFormulario(); // antes de pintar la lista
+    dialogoTurno.close();
+  }
+
+  // Otro mes: el historial vuelve a mostrar solo la primera página
+  const mes = `${mesVisible.anio}-${mesVisible.mes}`;
+  if (mes !== mesPintado) limite = POR_PAGINA;
+  mesPintado = mes;
 
   const turnosMes = await turnosDelMes(mesVisible.anio, mesVisible.mes);
   const todasOT = await misOT();
   sugerirNombresOR(todasOT);
   pintarSelectoresMes();
-  pintarFiltros();
+  pintarFiltros(turnosMes);
   pintarHistorial(turnosMes, todasOT);
 }
 

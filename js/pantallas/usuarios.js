@@ -12,9 +12,9 @@ import { achicarFoto } from "../utilidades/imagenes.js";
 import { formatearFecha } from "../utilidades/fechas.js";
 import { refrescar } from "./navegacion.js";
 import { avisar, confirmar, pedirTexto } from "../utilidades/dialogos.js";
+import { $ } from "../utilidades/dom.js";
 
 // 1. Buscar en el HTML todo lo de los usuarios
-const $ = (selector) => document.querySelector(selector);
 const botonPerfil = $("#boton-perfil");
 const avatarEncabezado = $("#avatar-encabezado");
 const nombreEncabezado = $("#nombre-encabezado");

@@ -26,15 +26,7 @@ import { usuarioActivo } from "../servicios/usuarios.js";
 import { formatearFecha } from "../utilidades/fechas.js";
 import { confirmar, pedirTexto, avisar, elegirAccion } from "../utilidades/dialogos.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
-
-const $ = (selector) => document.querySelector(selector);
-
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { $, crear } from "../utilidades/dom.js";
 
 // Para buscar sin importar tildes ni mayúsculas: "Pérez" = "perez"
 export const textoBuscable = (texto) =>

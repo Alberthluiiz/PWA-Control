@@ -22,8 +22,8 @@ import "./coordinador.js"; // registra la vista #coord (panel del coordinador)
 import { ofrecerSubida, hayDatosLocales } from "./subir-local.js";
 import { avisar, confirmar } from "../utilidades/dialogos.js";
 import { pedirContrasenaPersonal } from "./contrasena.js";
+import { $, crear } from "../utilidades/dom.js";
 
-const $ = (selector) => document.querySelector(selector);
 const dialogoSesion = $("#dialogo-sesion");
 const formSesion = $("#form-sesion");
 const errorSesion = $("#error-sesion");
@@ -282,13 +282,6 @@ window.addEventListener("unhandledrejection", (evento) => {
 
 /* =================== 3. AVISOS =================== */
 const NOMBRE_TABLA = { shifts: "Turno", work_orders: "OT", discounts_applied: "Descuento" };
-
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
 
 const fechaHora = (iso) => new Date(iso).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" });
 

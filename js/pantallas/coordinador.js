@@ -28,16 +28,10 @@ import { pintarAuxiliares, textoBuscable } from "./auxiliares.js";
 import { graficaCumplimiento } from "./grafica-cumplimiento.js";
 import { imprimirReporte } from "./reporte-coordinador.js";
 import { pintarMejorar } from "./mejorar.js";
+import { $, crear } from "../utilidades/dom.js";
 
-const $ = (selector) => document.querySelector(selector);
 const form = $("#form-revision");
 
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
 const claseMonto = { pendiente: "amarillo", valida: "verde", "no-valida": "rojo" };
 const fechaHora = (iso) => new Date(iso).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" });
 

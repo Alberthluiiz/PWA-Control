@@ -18,7 +18,13 @@
 //   personal del auxiliar, quitar sin desactivar y avisos solo con OT.
 //   1.7.1: el auxiliar puede eliminar un turno aunque su OT ya esté revisada
 //   (se anulan el turno y sus OT, y el coordinador deja de verlos).
-export const VERSION_APP = "1.7.1";
+//   1.8.0: etapa 1 del rediseño: naranja de la empresa también en modo
+//   oscuro, letra Poppins dentro de la app, CSS ordenado y ayudantes
+//   comunes (utilidades/dom.js). Sin cambios en datos ni en reglas.
+//   1.8.1: etapa 2: Inicio del auxiliar más claro (A favor / En contra,
+//   barra de permitidos, accesos rápidos) y Turnos con el formulario en una
+//   hoja e historial agrupado por día. Mismas reglas y fórmulas.
+export const VERSION_APP = "1.8.1";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

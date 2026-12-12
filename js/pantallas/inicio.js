@@ -17,8 +17,8 @@ import { fechaCorta, mesesCompletos } from "../utilidades/fechas.js";
 import { META_EFICIENCIA } from "../config.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { resumenConOT } from "../servicios/cumplimiento.js";
+import { $, crear } from "../utilidades/dom.js";
 
-const $ = (selector) => document.querySelector(selector);
 const CIRCUNFERENCIA = 264; // 2·π·42, el mismo número que está en el CSS
 
 // Rayita de la meta sobre el anillo. El SVG está girado -90° (empieza
@@ -61,36 +61,44 @@ function pintarEficiencia(r) {
   else if (r.porcentaje >= META_EFICIENCIA) mensaje = "Buen ritmo";
   $("#mensaje").textContent = mensaje;
 
-  // Descuadres permitidos: un cuadrito por cada uno; los usados en naranja
-  $("#permitidos-texto").textContent = `${r.descuadres} de ${r.permitidos}`;
-  const barra = $("#permitidos-barra");
-  barra.innerHTML = "";
-  const cuadritos = Math.max(r.permitidos, r.descuadres);
-  for (let i = 0; i < cuadritos; i++) {
-    const cuadrito = document.createElement("span");
-    if (i < r.descuadres) cuadrito.className = i < r.permitidos ? "usado" : "pasado";
-    barra.appendChild(cuadrito);
-  }
+  // Rótulos: en línea "Cuadrados" incluye los descuadres con OT validada
+  // (fórmula de servicios/cumplimiento.js), así que se llaman "A favor".
+  $("#rotulo-cuadrados").textContent = EN_LINEA ? "A favor" : "Cuadrados";
+  $("#rotulo-descuadres").textContent = EN_LINEA ? "En contra" : "Descuadres";
+  $("#eficiencia-explica").textContent = EN_LINEA
+    ? "A favor sobre el total del mes. La rayita es la meta."
+    : "Cuadrados sobre el total del mes. La rayita es la meta.";
+
+  // Descuadres permitidos: una barra que se llena. Verde mientras sobra,
+  // ámbar al gastar 3/4 o más, roja si se pasó. Mismos números de siempre.
+  $("#permitidos-rotulo").textContent = EN_LINEA ? "En contra" : "Descuadres";
+  $("#permitidos-texto").textContent = r.descuadres;
+  $("#permitidos-de").textContent = `de ${r.permitidos} permitido${r.permitidos === 1 ? "" : "s"}`;
+  const usado = r.permitidos === 0 ? (r.descuadres > 0 ? 1 : 0) : Math.min(1, r.descuadres / r.permitidos);
+  const pasado = r.descuadres > r.permitidos;
+  const medidor = $("#permitidos-barra");
+  medidor.className = `medidor ${pasado ? "medidor-rojo" : usado >= 0.75 ? "medidor-ambar" : "medidor-verde"}`;
+  medidor.firstElementChild.style.width = `${usado * 100}%`;
   $("#permitidos-ayuda").textContent =
     r.total === 0
       ? "Registra tus turnos para ver cuántos descuadres te quedan."
-      : r.descuadres > r.permitidos
-        ? `Pasaste el límite: con ${r.total} turnos caben ${r.permitidos} descuadres para estar sobre el ${META_EFICIENCIA} %.`
-        : `Te ${r.restantes === 1 ? "queda" : "quedan"} ${r.restantes} descuadre(s) antes de bajar del ${META_EFICIENCIA} % (con ${r.total} turnos).`;
+      : pasado
+        ? `Te pasaste por ${r.descuadres - r.permitidos}: con ${r.total} turnos caben ${r.permitidos} descuadres para estar en el ${META_EFICIENCIA} %.`
+        : `Te ${r.restantes === 1 ? "queda" : "quedan"} ${r.restantes} antes de bajar del ${META_EFICIENCIA} % (con ${r.total} turnos).`;
 
-  // Modo en línea: explicar lo que cuenta a favor y lo que espera respuesta
-  if (r.total > 0 && (r.cubiertos || r.enEspera)) {
-    const notas = [];
-    if (r.cubiertos) notas.push(`${r.cubiertos} descuadre(s) con OT validada cuentan como cuadrados.`);
-    if (r.enEspera) notas.push(`${r.enEspera} descuadre(s) esperan la respuesta de tu coordinador: si valida la OT, suben tu porcentaje.`);
-    $("#permitidos-ayuda").textContent += ` ${notas.join(" ")}`;
-  }
+  // Modo en línea: lo que cuenta a favor y lo que espera respuesta, aparte
+  const notas = $("#permitidos-notas");
+  notas.innerHTML = "";
+  if (r.total > 0 && r.cubiertos) notas.appendChild(crear("li", "nota-verde", `${r.cubiertos} descuadre(s) con OT validada cuentan a favor`));
+  if (r.total > 0 && r.enEspera) notas.appendChild(crear("li", "nota-ambar", `${r.enEspera} descuadre(s) esperan la respuesta de tu coordinador: si valida la OT, suben tu porcentaje`));
+  notas.hidden = notas.children.length === 0;
 }
 
 function pintarOT(pendientes) {
   $("#inicio-ot").hidden = pendientes.length === 0;
   const suma = pendientes.reduce((s, ot) => s + ot.montoCentavos, 0);
   $("#inicio-ot-cuantas").textContent = `${pendientes.length} · ${formatoDinero(suma)}`;
+  $("#inicio-ot-ver").textContent = pendientes.length > 3 ? `Ver las ${pendientes.length} pendientes →` : "Ver todas las OT →";
   const lista = $("#inicio-ot-lista");
   lista.innerHTML = "";
   pendientes.slice(0, 3).forEach((ot) => {
@@ -188,5 +196,11 @@ async function mostrar() {
   pintarDescuentos(descuentos);
   mostrarPorEstacion(turnos);
 }
+
+// "Por estación" está plegado: al abrirlo se revisa si hace falta deslizar
+$("#inicio-estaciones").addEventListener("toggle", () => {
+  const lista = $("#lista-estaciones");
+  $("#aviso-deslizar").hidden = lista.scrollWidth <= lista.clientWidth;
+});
 
 registrarVista("inicio", "Control de Cuadres", mostrar);

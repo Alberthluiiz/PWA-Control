@@ -2,6 +2,8 @@
 
 > Estado al 11/12/2026: **funciona en el proyecto de prueba**, no está publicado.
 > Sin activarlo, la app sigue exactamente igual que la versión 1.5.1 (todo en el celular).
+>
+> Auditoría y propuesta de rediseño de la versión 1.7.1: [AUDITORIA-v1.7.md](AUDITORIA-v1.7.md).
 
 ## 1. Qué es
 
@@ -112,6 +114,24 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   bloqueado; solo se permite anularlo. Al anular el turno, el servidor anula también sus OT
   (`shifts_void_work_orders`), así que dejan de verse en el portal del coordinador y en el
   cumplimiento. Nada se borra: queda todo en la auditoría.
+- **Versión 1.8.0** (etapa 1 del rediseño, ver `AUDITORIA-v1.7.md`): el modo oscuro usa el
+  naranja de la empresa; la letra Poppins viene dentro de la app (`fonts/`, ya no se pide a
+  Google y se quitó de la CSP); `css/styles.css` ordenado por secciones con índice (se
+  comprobó que los 17 366 elementos de 38 pantallas tienen exactamente el mismo estilo);
+  `$()` y `crear()` en un solo archivo (`js/utilidades/dom.js`). Sin migraciones.
+- **Versión 1.8.1** (etapa 2 del rediseño):
+  - **Inicio del AV.** En modo en línea, los contadores dicen "A favor / En contra", que es lo que
+    cuentan de verdad. Los descuadres permitidos se muestran con una barra (verde, ámbar o roja) y
+    una frase corta, y las notas de "OT validada" y "esperan respuesta" van aparte. Hay accesos
+    rápidos "+ Registrar turno" y "+ Nueva OT", y "Por estación" se puede plegar. La fórmula y los
+    números no cambian.
+  - **Turnos.**
+    - El formulario vive en una hoja (`#dialogo-turno`) que se abre con "+ Registrar turno"
+      (`#turnos/nuevo`) o al editar (`#turnos/editar/<id>`).
+    - El historial se agrupa por día, con filas compactas y "Ver más" cada 30 turnos.
+    - Tocar una fila abre las acciones: Editar, Ver OT, Ver comprobante y Eliminar.
+    - Los filtros muestran cuántos turnos hay en cada uno.
+    - Si cierras la hoja con un turno nuevo a medio llenar, se conserva lo escrito.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

@@ -13,8 +13,8 @@
    ========================================================= */
 import { cambiarContrasena, rpc } from "../datos/supabase/cliente.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
+import { $ } from "../utilidades/dom.js";
 
-const $ = (selector) => document.querySelector(selector);
 const dialogo = $("#dialogo-contrasena");
 const form = $("#form-contrasena");
 const error = $("#contrasena-error");

@@ -10,7 +10,7 @@
 
 // 1. Nombre de la caché. Cambia el número (v1 → v2 → v3...) cada vez
 //    que quieras forzar que todos los celulares borren la copia vieja.
-const VERSION = "v40";
+const VERSION = "v42";
 const CACHE = `cuadres-${VERSION}`;
 
 // 2. Archivos de la app que se guardan apenas se instala.
@@ -67,6 +67,7 @@ const ARCHIVOS = [
   "./js/tema-inicial.js",
   "./js/utilidades/avatar.js",
   "./js/utilidades/descargar.js",
+  "./js/utilidades/dom.js",
   "./js/utilidades/dialogos.js",
   "./js/utilidades/dinero.js",
   "./js/utilidades/fechas.js",
@@ -78,6 +79,11 @@ const ARCHIVOS = [
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  // Letra Poppins (desde la 1.8.0 viene con la app)
+  "./fonts/poppins-400.woff2",
+  "./fonts/poppins-500.woff2",
+  "./fonts/poppins-600.woff2",
+  "./fonts/poppins-700.woff2",
 ];
 
 // 3. INSTALAR: descargar y guardar todos los archivos de la lista
@@ -112,26 +118,8 @@ self.addEventListener("fetch", (evento) => {
 
   const url = new URL(pedido.url);
 
-  // a) Fuente Poppins (Google Fonts): "primero la caché".
-  //    Las fuentes no cambian nunca, así que si ya la tenemos guardada
-  //    no vale la pena volver a descargarla.
-  if (
-    url.origin === "https://fonts.googleapis.com" ||
-    url.origin === "https://fonts.gstatic.com"
-  ) {
-    evento.respondWith(
-      caches.match(pedido).then(
-        (guardada) =>
-          guardada ||
-          fetch(pedido).then((respuesta) => {
-            const copia = respuesta.clone();
-            caches.open(CACHE).then((cache) => cache.put(pedido, copia));
-            return respuesta;
-          }),
-      ),
-    );
-    return;
-  }
+  // a) La letra Poppins ya no viene de Google: está en fonts/ (1.8.0)
+  //    y se trata como cualquier archivo de la app.
 
   // b) Archivos de la app: "primero internet, si falla la caché".
   //    Con internet siempre ves la última versión que subiste a GitHub;

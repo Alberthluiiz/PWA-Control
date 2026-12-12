@@ -23,15 +23,7 @@ import { mesesCompletos } from "../utilidades/fechas.js";
 import { mostrarCelular, enlaceWhatsApp } from "../utilidades/celular.js";
 import { confirmar } from "../utilidades/dialogos.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
-
-const $ = (selector) => document.querySelector(selector);
-
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { $, crear } from "../utilidades/dom.js";
 
 // Ideas para empezar (el coordinador las puede cambiar)
 const PLANTILLAS = {

@@ -18,13 +18,7 @@
    reporte para imprimir (pantallas/reporte-coordinador.js).
    ========================================================= */
 import { formatoPorcentaje } from "../servicios/turnos.js";
-
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { crear } from "../utilidades/dom.js";
 
 // De mayor a menor porcentaje; los que no tienen registros, al final
 export function ordenarParaGrafica(filas) {

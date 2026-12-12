@@ -10,15 +10,7 @@ import { ESTADOS_OT } from "../servicios/ot.js";
 import { aCentavos, formatoDinero } from "../utilidades/dinero.js";
 import { fechaDeHoy, fechaCorta, formatearFecha, mesesCompletos } from "../utilidades/fechas.js";
 import { confirmar } from "../utilidades/dialogos.js";
-
-const $ = (selector) => document.querySelector(selector);
-
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { $, crear } from "../utilidades/dom.js";
 
 // Qué color y qué texto lleva cada fila del detalle
 const CLASES = {

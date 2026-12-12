@@ -49,3 +49,15 @@ export function diasDesde(fecha) {
   const hoy = new Date(`${fechaDeHoy()}T00:00:00`);
   return Math.max(0, Math.round((hoy - inicio) / 86400000));
 }
+
+// Título de un día para agrupar listas (1.8.1):
+//   hoy → "Hoy", ayer → "Ayer", otro → "Jue 10 dic"
+const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+export function etiquetaDia(fecha) {
+  const dias = diasDesde(fecha);
+  if (fecha === fechaDeHoy()) return "Hoy";
+  if (dias === 1) return "Ayer";
+  const [a, m, d] = String(fecha).split("-").map(Number);
+  const dia = new Date(a, m - 1, d);
+  return `${diasSemana[dia.getDay()]} ${d} ${nombresMeses[m - 1].toLowerCase()}`;
+}

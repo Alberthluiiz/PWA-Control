@@ -20,13 +20,11 @@
     <!-- type="module" permite usar import/export entre archivos.
          Los módulos se cargan como "defer": después de leer todo el HTML. -->
     <script type="module" src="js/main.js"></script>
-    <!-- Fuente Poppins (solo pesos 400, 500, 600, 700) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fuente Poppins: viene DENTRO de la app (carpeta fonts/, desde la 1.8.0).
+         Así se ve igual sin internet y no depende de Google. Las dos más
+         usadas se piden antes (preload) para que el texto no "salte". -->
+    <link rel="preload" href="fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin />
   </head>
 
   <body>
@@ -103,25 +101,35 @@
             <div>
               <span class="etiqueta" id="meta-etiqueta"></span>
               <h3 id="mensaje">Sin registros</h3>
-              <p>Turnos cuadrados sobre el total del mes. La rayita marca la meta.</p>
+              <!-- El texto cambia según el modo (inicio.js): en línea cuentan
+                   también los descuadres con OT validada -->
+              <p id="eficiencia-explica">Turnos cuadrados sobre el total del mes. La rayita marca la meta.</p>
             </div>
           </div>
 
           <ul class="contadores">
             <li><span>Turnos</span><strong id="total-turnos">0</strong></li>
-            <li><span>Cuadrados</span><strong id="total-cuadrados" class="verde">0</strong></li>
-            <li><span>Descuadres</span><strong id="total-descuadres" class="naranja">0</strong></li>
+            <li><span id="rotulo-cuadrados">Cuadrados</span><strong id="total-cuadrados" class="verde">0</strong></li>
+            <li><span id="rotulo-descuadres">Descuadres</span><strong id="total-descuadres" class="naranja">0</strong></li>
           </ul>
 
-          <!-- Descuadres permitidos para no bajar de la meta -->
+          <!-- Descuadres permitidos para no bajar de la meta (1.8.1: una barra
+               que se llena, en lugar de un cuadrito por descuadre) -->
           <div class="permitidos">
             <div class="fila-separada">
-              <span>Descuadres permitidos</span>
-              <strong id="permitidos-texto"></strong>
+              <span id="permitidos-rotulo">Descuadres del mes</span>
+              <span class="permitidos-cifra"><strong id="permitidos-texto">0</strong> <small id="permitidos-de"></small></span>
             </div>
-            <div class="permitidos-barra" id="permitidos-barra" aria-hidden="true"></div>
+            <div class="medidor" id="permitidos-barra" aria-hidden="true"><span></span></div>
             <p id="permitidos-ayuda"></p>
+            <ul class="permitidos-notas" id="permitidos-notas"></ul>
           </div>
+        </div>
+
+        <!-- Accesos rápidos a lo que más se hace -->
+        <div class="accesos-rapidos">
+          <a class="boton-principal boton-enlace" href="#turnos/nuevo">+ Registrar turno</a>
+          <a class="boton-secundario boton-enlace" href="#ot/nueva">+ Nueva OT</a>
         </div>
 
         <!-- OT pendientes (de todos los meses) -->
@@ -131,7 +139,7 @@
             <span class="etiqueta etiqueta-pendiente" id="inicio-ot-cuantas"></span>
           </div>
           <ul class="lista-simple" id="inicio-ot-lista"></ul>
-          <a class="enlace-ver" href="#ot">Ver todas las OT →</a>
+          <a class="enlace-ver" href="#ot" id="inicio-ot-ver">Ver todas las OT →</a>
         </div>
 
         <!-- Descuentos del mes -->
@@ -146,167 +154,28 @@
           <a class="enlace-ver" href="#descuentos">Ver detalle →</a>
         </div>
 
-        <!-- Gráfico por estación (inicio.js → mostrarPorEstacion) -->
-        <div class="tarjeta">
-          <div class="estaciones-encabezado">
+        <!-- Gráfico por estación (inicio.js → mostrarPorEstacion). Plegable
+             desde la 1.8.1: se abre tocando el título. -->
+        <details class="tarjeta plegable" id="inicio-estaciones">
+          <summary class="estaciones-encabezado">
             <h2 class="titulo-tarjeta">Por estación</h2>
             <span id="estaciones-mes"></span>
-          </div>
+          </summary>
           <p class="leyenda">
             <span><i class="punto punto-verde"></i>Cuadrados</span>
             <span><i class="punto punto-naranja"></i>Descuadres</span>
           </p>
           <ul id="lista-estaciones" class="lista-estaciones"></ul>
           <p id="aviso-deslizar" class="aviso-deslizar" hidden>Desliza para ver más estaciones →</p>
-        </div>
+        </details>
       </section>
 
       <!-- =============== VISTA: TURNOS =============== -->
       <section class="vista" data-vista="turnos" hidden>
-        <div class="tarjeta">
-          <h2 class="titulo-tarjeta" id="titulo-formulario">Registrar turno</h2>
-
-          <form id="form-turno" novalidate>
-            <div class="fila-dos">
-              <label class="campo">
-                <span>Fecha</span>
-                <!-- En celular, encima se muestra .fecha-texto con formato dd/mm/aaaa -->
-                <span class="campo-fecha">
-                  <input class="fecha" type="date" name="fecha" required />
-                  <span class="fecha-texto" aria-hidden="true"></span>
-                </span>
-              </label>
-              <label class="campo">
-                <span>Estación</span>
-                <!-- Las opciones las crea JavaScript desde ESTACIONES (servicios/turnos.js) -->
-                <select class="estaciones" name="estacion" required></select>
-              </label>
-            </div>
-
-            <fieldset class="grupo">
-              <legend>Tipo de turno</legend>
-              <div class="segmentado">
-                <label class="opcion"><input type="radio" name="turno" value="fijo" checked /><span>Fijo</span></label>
-                <label class="opcion"><input type="radio" name="turno" value="reserva" /><span>Reserva</span></label>
-              </div>
-            </fieldset>
-
-            <fieldset class="grupo">
-              <legend>Resultado del cuadre</legend>
-              <div class="resultado">
-                <label class="opcion">
-                  <input type="radio" name="resultado" value="cuadrada" required />
-                  <span class="opcion-cuadrada">Cuadrada</span>
-                </label>
-                <label class="opcion">
-                  <input type="radio" name="resultado" value="no-cuadrada" />
-                  <span class="opcion-no-cuadrada">No cuadrada</span>
-                </label>
-              </div>
-            </fieldset>
-
-            <!-- NUEVO: solo aparece al elegir "No cuadrada" (turnos.js) -->
-            <div class="bloque-diferencia" id="bloque-diferencia" hidden>
-              <fieldset class="grupo">
-                <legend>Diferencia</legend>
-                <div class="segmentado">
-                  <label class="opcion"><input type="radio" name="tipoDiferencia" value="faltante" /><span>Faltante</span></label>
-                  <label class="opcion"><input type="radio" name="tipoDiferencia" value="sobrante" /><span>Sobrante</span></label>
-                </div>
-              </fieldset>
-              <label class="campo">
-                <span>Monto</span>
-                <span class="campo-monto">
-                  <span aria-hidden="true">$</span>
-                  <!-- inputmode="decimal" abre el teclado de números con coma -->
-                  <input type="text" name="monto" inputmode="decimal" placeholder="0,45" autocomplete="off" />
-                </span>
-              </label>
-              <p class="aviso-revisar" id="aviso-revisar" hidden>
-                Este monto se tomó de tu observación. Revísalo y guarda para confirmarlo.
-              </p>
-
-              <!-- Turno nuevo con descuadre: ¿hubo OT? Si la hubo, se registra
-                   aquí mismo y se guarda junto con el turno (pantallas/turnos.js) -->
-              <div class="ot-en-turno" id="ot-en-turno">
-                <fieldset class="grupo">
-                  <legend>¿Te dieron una OT por este descuadre?</legend>
-                  <div class="segmentado">
-                    <label class="opcion"><input type="radio" name="tieneOT" value="si" /><span>Sí, tengo OT</span></label>
-                    <label class="opcion"><input type="radio" name="tieneOT" value="no" /><span>No tengo OT</span></label>
-                  </div>
-                </fieldset>
-                <div class="campos-ot-turno" id="campos-ot-turno" hidden>
-                  <label class="campo">
-                    <span>Número de OT</span>
-                    <span class="campo-prefijo">
-                      <span aria-hidden="true">OT-</span>
-                      <input type="text" name="numeroOT" inputmode="numeric" maxlength="20" placeholder="123456" autocomplete="off" />
-                    </span>
-                  </label>
-                  <label class="campo">
-                    <span>Nombre del OR que te dio la OT</span>
-                    <input type="text" name="nombreOROT" maxlength="80" autocomplete="off" autocapitalize="words" list="lista-or" placeholder="Ej: nombre y apellido" />
-                  </label>
-                  <fieldset class="grupo">
-                    <legend>Tipo de incidencia</legend>
-                    <div class="chips" id="chips-tipo-ot-turno"></div>
-                  </fieldset>
-                  <label class="campo">
-                    <span>Motivo (como lo escribió el OR)</span>
-                    <textarea name="motivoOT" rows="2" maxlength="300"></textarea>
-                  </label>
-                  <p class="campo-ayuda">La OT se guarda con la fecha, la diferencia y el monto de este turno, y queda pendiente hasta que tu coordinador la revise.</p>
-                </div>
-              </div>
-
-              <!-- OT de este turno (solo al editar un turno ya guardado) -->
-              <div class="ot-del-turno" id="ot-del-turno" hidden>
-                <span class="campo-titulo">OT de este turno</span>
-                <ul class="lista-simple" id="lista-ot-turno"></ul>
-                <a class="boton-secundario boton-ancho" id="agregar-ot-turno" href="#ot/nueva">+ Agregar OT</a>
-              </div>
-            </div>
-
-            <label class="campo">
-              <span>Observación (opcional)</span>
-              <input type="text" name="observacion" maxlength="100" placeholder="Una nota corta" />
-            </label>
-
-            <!-- Foto del comprobante de depósito (opcional). Dos <input type="file">
-                 ocultos: "Tomar foto" abre la cámara y "Galería" las fotos guardadas. -->
-            <div class="campo campo-comprobante">
-              <span>Foto del comprobante de depósito (opcional)</span>
-              <img id="comprobante-previa" class="comprobante-previa" alt="Vista previa del comprobante" hidden />
-              <div class="botones-foto">
-                <button type="button" class="boton-secundario" id="camara-comprobante">
-                  <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                    <circle cx="12" cy="13" r="4" />
-                  </svg>
-                  <span>Tomar foto</span>
-                </button>
-                <button type="button" class="boton-secundario" id="elegir-comprobante">
-                  <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <path d="M21 15l-5-5L5 21" />
-                  </svg>
-                  <span>Galería</span>
-                </button>
-                <button type="button" class="boton-secundario" id="quitar-comprobante" hidden>Quitar foto</button>
-              </div>
-              <input type="file" id="input-comprobante" accept="image/*" hidden />
-              <input type="file" id="camara-input-comprobante" accept="image/*" capture="environment" hidden />
-            </div>
-
-            <p class="mensaje-error" id="error-turno" role="alert" hidden></p>
-            <button type="submit" class="boton-principal" id="boton-guardar">Guardar turno</button>
-            <button type="button" class="boton-texto" id="cancelar-edicion" hidden>Cancelar edición</button>
-          </form>
-        </div>
+        <!-- 1.8.1: el formulario vive en la hoja #dialogo-turno (más abajo) y
+             se abre con este botón, con "#turnos/nuevo" o al editar. Así el
+             historial queda a la vista. -->
+        <a class="boton-principal boton-enlace boton-registrar" href="#turnos/nuevo">+ Registrar turno</a>
 
         <div class="tarjeta">
           <div class="historial-encabezado">
@@ -767,7 +636,7 @@
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
-        v<span class="version-app">1.7.1</span> ·
+        v<span class="version-app">1.8.1</span> ·
         <a href="https://github.com/Alberthluiiz/PWA-Control" target="_blank" rel="noopener">GitHub</a>
       </p>
     </footer>
@@ -824,6 +693,162 @@
         <span class="nav-texto">Perfil</span>
       </button>
     </nav>
+
+    <!-- ================= REGISTRAR / EDITAR TURNO (auxiliar) ================= -->
+    <!-- Hoja para registrar o editar un turno (pantallas/turnos.js).
+         Sube desde abajo en el celular. Si se cierra un turno NUEVO a medio
+         llenar, lo escrito se conserva hasta guardarlo. -->
+    <dialog id="dialogo-turno" class="dialogo hoja-turno" aria-labelledby="titulo-formulario">
+      <div class="hoja-cabeza">
+        <h2 id="titulo-formulario">Registrar turno</h2>
+        <button type="button" class="boton-cerrar" id="cerrar-turno" aria-label="Cerrar">
+          <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="form-turno" novalidate>
+        <div class="fila-dos">
+          <label class="campo">
+            <span>Fecha</span>
+            <!-- En celular, encima se muestra .fecha-texto con formato dd/mm/aaaa -->
+            <span class="campo-fecha">
+              <input class="fecha" type="date" name="fecha" required />
+              <span class="fecha-texto" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="campo">
+            <span>Estación</span>
+            <!-- Las opciones las crea JavaScript desde ESTACIONES (servicios/turnos.js) -->
+            <select class="estaciones" name="estacion" required></select>
+          </label>
+        </div>
+
+        <fieldset class="grupo">
+          <legend>Tipo de turno</legend>
+          <div class="segmentado">
+            <label class="opcion"><input type="radio" name="turno" value="fijo" checked /><span>Fijo</span></label>
+            <label class="opcion"><input type="radio" name="turno" value="reserva" /><span>Reserva</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Resultado del cuadre</legend>
+          <div class="resultado">
+            <label class="opcion">
+              <input type="radio" name="resultado" value="cuadrada" required />
+              <span class="opcion-cuadrada">Cuadrada</span>
+            </label>
+            <label class="opcion">
+              <input type="radio" name="resultado" value="no-cuadrada" />
+              <span class="opcion-no-cuadrada">No cuadrada</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- NUEVO: solo aparece al elegir "No cuadrada" (turnos.js) -->
+        <div class="bloque-diferencia" id="bloque-diferencia" hidden>
+          <fieldset class="grupo">
+            <legend>Diferencia</legend>
+            <div class="segmentado">
+              <label class="opcion"><input type="radio" name="tipoDiferencia" value="faltante" /><span>Faltante</span></label>
+              <label class="opcion"><input type="radio" name="tipoDiferencia" value="sobrante" /><span>Sobrante</span></label>
+            </div>
+          </fieldset>
+          <label class="campo">
+            <span>Monto</span>
+            <span class="campo-monto">
+              <span aria-hidden="true">$</span>
+              <!-- inputmode="decimal" abre el teclado de números con coma -->
+              <input type="text" name="monto" inputmode="decimal" placeholder="0,45" autocomplete="off" />
+            </span>
+          </label>
+          <p class="aviso-revisar" id="aviso-revisar" hidden>
+            Este monto se tomó de tu observación. Revísalo y guarda para confirmarlo.
+          </p>
+
+          <!-- Turno nuevo con descuadre: ¿hubo OT? Si la hubo, se registra
+               aquí mismo y se guarda junto con el turno (pantallas/turnos.js) -->
+          <div class="ot-en-turno" id="ot-en-turno">
+            <fieldset class="grupo">
+              <legend>¿Te dieron una OT por este descuadre?</legend>
+              <div class="segmentado">
+                <label class="opcion"><input type="radio" name="tieneOT" value="si" /><span>Sí, tengo OT</span></label>
+                <label class="opcion"><input type="radio" name="tieneOT" value="no" /><span>No tengo OT</span></label>
+              </div>
+            </fieldset>
+            <div class="campos-ot-turno" id="campos-ot-turno" hidden>
+              <label class="campo">
+                <span>Número de OT</span>
+                <span class="campo-prefijo">
+                  <span aria-hidden="true">OT-</span>
+                  <input type="text" name="numeroOT" inputmode="numeric" maxlength="20" placeholder="123456" autocomplete="off" />
+                </span>
+              </label>
+              <label class="campo">
+                <span>Nombre del OR que te dio la OT</span>
+                <input type="text" name="nombreOROT" maxlength="80" autocomplete="off" autocapitalize="words" list="lista-or" placeholder="Ej: nombre y apellido" />
+              </label>
+              <fieldset class="grupo">
+                <legend>Tipo de incidencia</legend>
+                <div class="chips" id="chips-tipo-ot-turno"></div>
+              </fieldset>
+              <label class="campo">
+                <span>Motivo (como lo escribió el OR)</span>
+                <textarea name="motivoOT" rows="2" maxlength="300"></textarea>
+              </label>
+              <p class="campo-ayuda">La OT se guarda con la fecha, la diferencia y el monto de este turno, y queda pendiente hasta que tu coordinador la revise.</p>
+            </div>
+          </div>
+
+          <!-- OT de este turno (solo al editar un turno ya guardado) -->
+          <div class="ot-del-turno" id="ot-del-turno" hidden>
+            <span class="campo-titulo">OT de este turno</span>
+            <ul class="lista-simple" id="lista-ot-turno"></ul>
+            <a class="boton-secundario boton-ancho" id="agregar-ot-turno" href="#ot/nueva">+ Agregar OT</a>
+          </div>
+        </div>
+
+        <label class="campo">
+          <span>Observación (opcional)</span>
+          <input type="text" name="observacion" maxlength="100" placeholder="Una nota corta" />
+        </label>
+
+        <!-- Foto del comprobante de depósito (opcional). Dos <input type="file">
+             ocultos: "Tomar foto" abre la cámara y "Galería" las fotos guardadas. -->
+        <div class="campo campo-comprobante">
+          <span>Foto del comprobante de depósito (opcional)</span>
+          <img id="comprobante-previa" class="comprobante-previa" alt="Vista previa del comprobante" hidden />
+          <div class="botones-foto">
+            <button type="button" class="boton-secundario" id="camara-comprobante">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Tomar foto</span>
+            </button>
+            <button type="button" class="boton-secundario" id="elegir-comprobante">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="M21 15l-5-5L5 21" />
+              </svg>
+              <span>Galería</span>
+            </button>
+            <button type="button" class="boton-secundario" id="quitar-comprobante" hidden>Quitar foto</button>
+          </div>
+          <input type="file" id="input-comprobante" accept="image/*" hidden />
+          <input type="file" id="camara-input-comprobante" accept="image/*" capture="environment" hidden />
+        </div>
+
+        <p class="mensaje-error" id="error-turno" role="alert" hidden></p>
+        <button type="submit" class="boton-principal" id="boton-guardar">Guardar turno</button>
+        <button type="button" class="boton-texto" id="cancelar-edicion" hidden>Cancelar edición</button>
+      </form>
+    </dialog>
 
     <!-- ================= AGREGAR AUXILIAR (coordinador) ================= -->
     <dialog id="dialogo-agregar-aux" class="dialogo ventana" aria-labelledby="agregar-aux-titulo">
@@ -926,7 +951,7 @@
         </section>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.7.1</span><br />
+          Versión <span class="version-app">1.8.1</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -1011,7 +1036,7 @@
         </ul>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.7.1</span><br />
+          Versión <span class="version-app">1.8.1</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
