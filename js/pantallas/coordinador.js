@@ -38,6 +38,7 @@ const fechaHora = (iso) => new Date(iso).toLocaleString("es-EC", { dateStyle: "s
 // Lo último que se trajo del servidor (se vuelve a traer al entrar a la bandeja)
 let bandeja = null;
 let filtro = "pendiente";
+let rapido = ""; // 1.9.3: filtro rápido dentro del estado ("" = todas)
 let auxiliarElegido = "";
 let otAbierta = null; // la fila de Supabase que se está revisando
 
@@ -138,11 +139,48 @@ function otsVisibles() {
   const busqueda = textoBuscable($("#coord-buscar").value.trim());
   const coincide = (ot) =>
     !busqueda || textoBuscable(`${nombreAuxiliar(ot.auxiliary_id)} ${ot.number} ${ot.reason} ${ot.operator_name || ""}`).includes(busqueda);
-  let visibles = delAuxiliar.filter((ot) => (filtro === "todas" || estadoApp(ot) === filtro) && coincide(ot));
+  const base = delAuxiliar.filter((ot) => (filtro === "todas" || estadoApp(ot) === filtro) && coincide(ot));
+  // Si el filtro rápido ya no tiene OT (cambió el estado o la búsqueda), se quita
+  if (rapido && !base.some(RAPIDOS[rapido]?.cumple || (() => false))) rapido = "";
+  let visibles = rapido ? base.filter(RAPIDOS[rapido].cumple) : base;
   // Por revisar: las más antiguas primero (las que más esperan)
   if (filtro === "pendiente") visibles = [...visibles].reverse();
-  return { delAuxiliar, visibles, busqueda };
+  return { delAuxiliar, base, visibles, busqueda };
 }
+
+// 1.9.3: filtros rápidos. "Esperan +7 días" es el mismo umbral del chip rojo
+// de la lista (claseEspera). Solo se muestran los que tienen alguna OT.
+const RAPIDOS = {
+  urgentes: { texto: "Esperan +7 días", cumple: (ot) => estadoApp(ot) === "pendiente" && diasDesde(ot.ot_date) > 7 },
+  faltante: { texto: "Faltantes", cumple: (ot) => ot.difference_type === "faltante" },
+  otros: { texto: "Otros", cumple: (ot) => ot.difference_type === "otros" },
+  sobrante: { texto: "Sobrantes", cumple: (ot) => ot.difference_type === "sobrante" },
+};
+function pintarRapidos(base) {
+  const caja = $("#coord-rapidos");
+  caja.innerHTML = "";
+  const chip = (clave, texto, n) => {
+    const b = crear("button", `chip-rapido${clave === "urgentes" ? " chip-rapido-urgente" : ""}`);
+    b.type = "button";
+    b.dataset.rapido = clave;
+    b.setAttribute("aria-pressed", String(rapido === clave));
+    b.append(crear("span", "", texto), crear("strong", "", String(n)));
+    caja.appendChild(b);
+  };
+  chip("", "Sin filtro", base.length); // no "Todas": ese botón ya existe (todos los estados)
+  for (const [clave, r] of Object.entries(RAPIDOS)) {
+    const n = base.filter(r.cumple).length;
+    if (n) chip(clave, r.texto, n);
+  }
+  caja.hidden = base.length === 0;
+}
+$("#coord-rapidos").addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-rapido]");
+  if (!boton) return;
+  rapido = boton.dataset.rapido;
+  limiteBandeja = POR_PAGINA;
+  pintarBandeja();
+});
 
 // Por revisar, en el orden de la bandeja (para "siguiente OT")
 function pendientesEnOrden() {
@@ -160,8 +198,9 @@ const TITULOS_LISTA = {
 
 function pintarBandeja() {
   pintarSelectorAuxiliares();
-  const { delAuxiliar, visibles, busqueda } = otsVisibles();
+  const { delAuxiliar, base, visibles, busqueda } = otsVisibles();
   pintarResumen(delAuxiliar);
+  pintarRapidos(base);
   document.querySelectorAll("#coord-bandeja .filtro").forEach((b) => {
     const activo = b.dataset.filtro === filtro;
     b.classList.toggle("activo", activo);
@@ -251,6 +290,7 @@ $("#coord-agrupar").addEventListener("change", (evento) => {
 document.addEventListener("ver-ot-de", (evento) => {
   auxiliarElegido = evento.detail;
   filtro = "todas";
+  rapido = "";
   limiteBandeja = POR_PAGINA;
   $("#coord-buscar").value = "";
   ir("#coord");
@@ -384,6 +424,8 @@ async function pintarDetalle(id) {
   $("#coord-reabrir").hidden = estado === "pendiente";
   form.querySelector(".boton-valida").classList.toggle("actual", estado === "valida");
   form.querySelector(".boton-no-valida").classList.toggle("actual", estado === "no-valida");
+  $(".barra-decision-valida").classList.toggle("actual", estado === "valida");
+  $(".barra-decision-no").classList.toggle("actual", estado === "no-valida");
 
   const pasos = $("#coord-historial");
   pasos.innerHTML = "";
@@ -392,7 +434,11 @@ async function pintarDetalle(id) {
     if (a.new_status) estadoPaso = ESTADO_OT[a.new_status] || estadoPaso;
     return { ...a, estadoPaso };
   });
-  pasos.closest("details").querySelector("summary").textContent = `Historial de la OT (${filas.length})`;
+  actualizarBarra(); // ya hay OT abierta: la barra de decisión puede verse
+  // 1.9.3: el título dice también el último paso ("· último: Validada")
+  const ultimo = filas[filas.length - 1];
+  pasos.closest("details").querySelector("summary").textContent =
+    `Historial de la OT (${filas.length})${ultimo ? ` · último: ${TEXTO_ACCION[ultimo.action] || ultimo.action}` : ""}`;
   filas.reverse().forEach((a) => {
     const li = crear("li", `paso paso-${ESTADOS_OT[a.estadoPaso]?.clase || "pendiente"}`);
     const quien = a.actor_id === ot.auxiliary_id ? persona : a.actor_id === usuarioActivo().id ? "Tú" : "Coordinador";
@@ -443,7 +489,8 @@ form.addEventListener("submit", async (evento) => {
 
   // Al revisar una pendiente, se sigue con la próxima que espera
   const estabaPendiente = ot.status === "pendiente";
-  const botones = form.querySelectorAll("button");
+  // form.elements incluye también los de la barra flotante (form="form-revision")
+  const botones = [...form.elements].filter((e) => e.tagName === "BUTTON");
   botones.forEach((b) => (b.disabled = true));
   try {
     await revisarOT(ot, estado, comentario || null, correcciones);
@@ -465,6 +512,20 @@ form.addEventListener("submit", async (evento) => {
     botones.forEach((b) => (b.disabled = false));
   }
 });
+
+// 1.9.3: barra flotante de decisión. Se ve mientras los botones de
+// "¿Qué decides?" no están en pantalla y hay una OT abierta.
+let decisionALaVista = true;
+function actualizarBarra() {
+  $("#coord-barra-decision").hidden = decisionALaVista || $("#coord-detalle").hidden || !otAbierta;
+}
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entrada]) => {
+    decisionALaVista = entrada.isIntersecting;
+    actualizarBarra();
+  }).observe(form.querySelector(".decision"));
+  new MutationObserver(actualizarBarra).observe($("#coord-detalle"), { attributes: true, attributeFilter: ["hidden"] });
+}
 
 /* =================== 3. CUMPLIMIENTO DEL MES =================== */
 let filtroCumplimiento = "todos";

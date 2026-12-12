@@ -43,7 +43,10 @@
 //   1.9.2: pantallas del auxiliar: saludo en el encabezado, "Necesita
 //   atención" y "Últimos movimientos" en Inicio, avisos con icono por
 //   tipo y filtro "Sin leer" (css §31).
-export const VERSION_APP = "1.9.2";
+//   1.9.3: panel del coordinador: filtros rápidos con número en Revisión y
+//   Auxiliares, barra flotante Validar / No validar en el detalle de la OT
+//   y el último paso en el título del historial (css §32).
+export const VERSION_APP = "1.9.3";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

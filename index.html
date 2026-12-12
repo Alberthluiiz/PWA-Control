@@ -404,6 +404,8 @@
               </label>
               <button type="button" class="filtro chip-todas" data-filtro="todas" aria-label="Ver todas las OT">Todas</button>
             </div>
+            <!-- 1.9.3: filtros rápidos con su número (coordinador.js → pintarRapidos) -->
+            <div class="chips-rapidos" id="coord-rapidos" role="group" aria-label="Filtro rápido de OT"></div>
             <!-- 1.8.4: agrupar la lista por auxiliar (se recuerda en este celular) -->
             <label class="mejorar-todos coord-agrupar">
               <input type="checkbox" id="coord-agrupar" />
@@ -466,6 +468,8 @@
               <button type="button" class="boton-principal boton-compacto" id="aux-agregar">+ Agregar</button>
             </div>
             <p class="cumpl-resumen" id="aux-resumen"></p>
+            <!-- 1.9.3: filtros rápidos con su número (auxiliares.js) -->
+            <div class="chips-rapidos" id="aux-filtros" role="group" aria-label="Filtro rápido de auxiliares"></div>
             <label class="buscador">
               <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input type="search" id="aux-buscar" placeholder="Buscar por nombre o usuario" aria-label="Buscar auxiliar" autocomplete="off" enterkeyhint="search" />
@@ -618,6 +622,14 @@
             <summary class="titulo-tarjeta">Historial de la OT</summary>
             <ol class="linea-tiempo" id="coord-historial"></ol>
           </details>
+
+          <!-- 1.9.3: barra de decisión siempre a mano. Son los mismos botones
+               del formulario (form="form-revision"); se ve solo mientras
+               "¿Qué decides?" no está en pantalla (coordinador.js) -->
+          <div class="barra-decision" id="coord-barra-decision" hidden>
+            <button type="submit" form="form-revision" class="barra-decision-valida" value="validada">✓ Validar</button>
+            <button type="submit" form="form-revision" class="barra-decision-no" value="no_validada">✕ No validar</button>
+          </div>
         </div>
       </section>
 
@@ -684,7 +696,7 @@
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
-        v<span class="version-app">1.9.2</span> ·
+        v<span class="version-app">1.9.3</span> ·
         <a href="https://github.com/Alberthluiiz/PWA-Control" target="_blank" rel="noopener">GitHub</a>
       </p>
     </footer>
@@ -1000,7 +1012,7 @@
         </section>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.9.2</span><br />
+          Versión <span class="version-app">1.9.3</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -1089,7 +1101,7 @@
         </ul>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.9.2</span><br />
+          Versión <span class="version-app">1.9.3</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>

@@ -34,6 +34,15 @@ export const textoBuscable = (texto) =>
 
 let auxiliares = []; // [{ perfil, r }] del mes actual
 let cargado = false;
+let filtroAux = ""; // 1.9.3: filtro rápido ("" = todos)
+
+// 1.9.3: filtros rápidos con su número; solo se ven los que tienen a alguien
+const FILTROS_AUX = {
+  "bajo-meta": { texto: "Bajo la meta", cumple: ({ r }) => !r.sinRegistros && !r.cumple },
+  cumplen: { texto: "Cumplen", cumple: ({ r }) => !r.sinRegistros && r.cumple },
+  "sin-turnos": { texto: "Sin turnos", cumple: ({ r }) => r.sinRegistros },
+  temporal: { texto: "Contraseña temporal", cumple: ({ perfil }) => perfil.must_change_password },
+};
 
 function rangoMesActual() {
   const hoy = new Date();
@@ -79,9 +88,27 @@ export async function pintarAuxiliares() {
 
 function pintarLista() {
   const busqueda = textoBuscable($("#aux-buscar").value.trim());
-  const visibles = auxiliares.filter(
+  const buscados = auxiliares.filter(
     ({ perfil }) => !busqueda || textoBuscable(`${perfil.full_name} ${perfil.username}`).includes(busqueda),
   );
+  if (filtroAux && !buscados.some(FILTROS_AUX[filtroAux].cumple)) filtroAux = "";
+  const visibles = filtroAux ? buscados.filter(FILTROS_AUX[filtroAux].cumple) : buscados;
+  const caja = $("#aux-filtros");
+  caja.innerHTML = "";
+  const chip = (clave, texto, n) => {
+    const b = crear("button", `chip-rapido${clave === "bajo-meta" ? " chip-rapido-urgente" : ""}`);
+    b.type = "button";
+    b.dataset.filtroAux = clave;
+    b.setAttribute("aria-pressed", String(filtroAux === clave));
+    b.append(crear("span", "", texto), crear("strong", "", String(n)));
+    caja.appendChild(b);
+  };
+  chip("", "Todos", buscados.length);
+  for (const [clave, f] of Object.entries(FILTROS_AUX)) {
+    const n = buscados.filter(f.cumple).length;
+    if (n) chip(clave, f.texto, n);
+  }
+  caja.hidden = auxiliares.length === 0;
   const conDatos = auxiliares.filter((a) => !a.r.sinRegistros);
   $("#aux-titulo").textContent = `Mis auxiliares (${auxiliares.length})`;
   $("#aux-resumen").textContent = auxiliares.length
@@ -110,7 +137,7 @@ function pintarLista() {
       crear("small", `aux-celular${perfil.celular ? "" : " sin-celular"}`, perfil.celular ? `Cel. ${mostrarCelular(perfil.celular)}` : "Sin celular registrado"),
     );
     // Todavía no entra a crear su contraseña personal
-    if (perfil.must_change_password) textos.appendChild(crear("span", "aux-chip", "Aún usa la contraseña temporal"));
+    if (perfil.must_change_password) textos.appendChild(crear("span", "aux-chip", "Contraseña temporal"));
     const porcentaje = crear("span", "aux-porcentaje" + (r.sinRegistros ? "" : r.cumple ? " verde" : " rojo"));
     porcentaje.append(
       crear("strong", "", r.sinRegistros ? "—" : formatoPorcentaje(r.porcentaje)),
@@ -135,6 +162,12 @@ function pintarLista() {
 }
 
 $("#aux-buscar").addEventListener("input", pintarLista);
+$("#aux-filtros").addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-filtro-aux]");
+  if (!boton) return;
+  filtroAux = boton.dataset.filtroAux;
+  pintarLista();
+});
 
 /* ---------- 2. Usuario y contraseña (se muestran UNA vez) ---------- */
 const dialogoCredenciales = $("#dialogo-credenciales");

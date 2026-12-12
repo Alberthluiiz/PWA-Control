@@ -192,6 +192,12 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
     - icono y color por tipo (validada, no válida, corregida, comentario, mensaje, nueva OT, descuadre);
     - marca "Nuevo";
     - filtro "Todos / Sin leer".
+- **Versión 1.9.3 (panel del coordinador).** Sin consultas nuevas al servidor ni cambios de fórmulas:
+  - **Revisión:** filtros rápidos con su número dentro del estado elegido: "Esperan +7 días" (el mismo umbral del aviso rojo de la lista), "Faltantes", "Otros" y "Sobrantes". Solo aparecen los que tienen alguna OT.
+  - **Detalle de la OT:**
+    - barra flotante "✓ Validar / ✕ No validar" mientras "¿Qué decides?" no está en pantalla. Son los mismos botones del formulario (`form="form-revision"`): piden el comentario y la confirmación igual;
+    - el título del historial dice el último paso.
+  - **Auxiliares:** filtros rápidos "Bajo la meta", "Cumplen", "Sin turnos" y "Contraseña temporal", y tarjetas más compactas.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

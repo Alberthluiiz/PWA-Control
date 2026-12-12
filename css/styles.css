@@ -4948,3 +4948,134 @@ main > .vista:not([hidden]) {
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* =========================================================
+   32. PANEL DEL COORDINADOR 1.9.3: filtros rápidos y barra de decisión
+   ========================================================= */
+/* Filtros rápidos (Revisión y Auxiliares): fila deslizable de chips con número */
+.chips-rapidos {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.25rem -0.1rem 0.75rem;
+  padding: 0.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips-rapidos::-webkit-scrollbar {
+  display: none;
+}
+.chip-rapido {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-1);
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--rapido), background var(--rapido), color var(--rapido);
+}
+.chip-rapido strong {
+  min-width: 1.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--tarjeta-2);
+  color: var(--texto);
+  font-size: 0.75rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.chip-rapido-urgente strong {
+  background: color-mix(in srgb, var(--rojo) 18%, transparent);
+  color: var(--rojo);
+}
+.chip-rapido[aria-pressed="true"] {
+  border-color: var(--primario);
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+.chip-rapido[aria-pressed="true"] strong {
+  background: var(--primario);
+  color: #fff;
+}
+@media (hover: hover) {
+  .chip-rapido:hover {
+    border-color: var(--primario);
+  }
+}
+
+/* Barra flotante de decisión (detalle de la OT): sobre la barra de abajo */
+.barra-decision {
+  position: sticky;
+  bottom: calc(4.9rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--borde-luz);
+  border-radius: var(--radio-l);
+  background: color-mix(in srgb, var(--tarjeta) 88%, transparent);
+  box-shadow: var(--sombra-alta);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: barra-entra var(--medio) var(--curva);
+}
+.barra-decision[hidden] {
+  display: none;
+}
+.barra-decision button {
+  min-height: 2.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radio-m);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--rapido) var(--curva);
+}
+.barra-decision button:active {
+  transform: scale(0.97);
+}
+.barra-decision-valida {
+  border-color: var(--verde) !important;
+  background: color-mix(in srgb, var(--verde) 16%, var(--tarjeta));
+  color: var(--verde);
+}
+.barra-decision-no {
+  border-color: var(--rojo) !important;
+  background: color-mix(in srgb, var(--rojo) 16%, var(--tarjeta));
+  color: var(--rojo);
+}
+.barra-decision button.actual {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+@keyframes barra-entra {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+/* Computadora: no hay barra de abajo */
+@media (min-width: 56.25rem) {
+  .barra-decision {
+    bottom: 1rem;
+  }
+}
+
+/* Auxiliares: tarjeta más compacta */
+.aux-acciones .boton-secundario {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.88rem;
+}
+.aux-chip {
+  justify-self: start;
+}
