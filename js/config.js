@@ -32,7 +32,9 @@
 //   1.8.4: etapas 4 y 5: bandeja del coordinador con "Ver más" y "Agrupar
 //   por auxiliar"; en computadora (≥ 900 px) menú lateral, lista y OT lado
 //   a lado y listas a dos columnas; avisos agrupados por día.
-export const VERSION_APP = "1.8.4";
+//   1.8.5: arreglo: al cerrar sesión en línea ya no aparece la carátula
+//   "¿Quién va a registrar?" del modo local encima del inicio de sesión.
+export const VERSION_APP = "1.8.5";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

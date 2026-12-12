@@ -12,7 +12,16 @@ import { achicarFoto } from "../utilidades/imagenes.js";
 import { formatearFecha } from "../utilidades/fechas.js";
 import { refrescar } from "./navegacion.js";
 import { avisar, confirmar, pedirTexto } from "../utilidades/dialogos.js";
+import { EN_LINEA } from "../datos/modo.js";
 import { $ } from "../utilidades/dom.js";
+
+// OJO (1.8.5): este archivo también se carga EN LÍNEA, porque copia.js
+// lo importa. Los botones que comparte con pantallas/sesion.js (Perfil,
+// Editar, Cerrar sesión y Eliminar perfil) solo se conectan aquí en el
+// modo local: en línea los maneja sesion.js. Antes, al cerrar sesión en
+// línea se abría también la carátula "¿Quién va a registrar?" del modo
+// local y quedaba encima aunque se volviera a entrar.
+const MODO_LOCAL = !EN_LINEA;
 
 // 1. Buscar en el HTML todo lo de los usuarios
 const botonPerfil = $("#boton-perfil");
@@ -165,10 +174,13 @@ function abrirPerfil() {
   $("#perfil-desde").textContent = `Registrado desde el ${formatearFecha(usuario.creado)}`;
   dialogoPerfil.showModal();
 }
-botonPerfil.addEventListener("click", abrirPerfil);
-$("#nav-perfil").addEventListener("click", abrirPerfil);
+if (MODO_LOCAL) {
+  botonPerfil.addEventListener("click", abrirPerfil);
+  $("#nav-perfil").addEventListener("click", abrirPerfil);
+}
 
 $("#editar-perfil").addEventListener("click", () => {
+  if (!MODO_LOCAL) return;
   dialogoPerfil.close();
   abrirRegistro(usuarioActivo());
 });
@@ -177,6 +189,7 @@ $("#cerrar-perfil").addEventListener("click", () => dialogoPerfil.close());
 
 // 7. Cerrar sesión: los datos quedan guardados; se vuelve a la carátula
 $("#cerrar-sesion").addEventListener("click", () => {
+  if (!MODO_LOCAL) return; // en línea: sesion.js
   salir();
   dialogoPerfil.close();
   mostrarUsuario();
@@ -186,6 +199,7 @@ $("#cerrar-sesion").addEventListener("click", () => {
 // 8. Eliminar perfil. Si tiene turnos, primero se ofrece pasarlos a otro
 //    perfil. Solo si es el ÚNICO perfil se borran, con doble confirmación.
 $("#eliminar-perfil").addEventListener("click", async () => {
+  if (!MODO_LOCAL) return;
   const perfil = usuarioActivo();
   if (!perfil) return;
   const cuantos = (await misTurnos()).length;

@@ -155,6 +155,11 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
     - Cumplimiento, Auxiliares y Mejorar se muestran a dos columnas.
   - **Avisos.** Se agrupan por día.
   - **Inicio de sesión.** Se mantiene como en la 1.7.0, porque ya cumplía lo planeado.
+- **Versión 1.8.5** (arreglo): al cerrar sesión en línea se abría también, por error, la carátula
+  del modo local "¿Quién va a registrar? / Crear mi perfil" (la de la 1.5.1). Quedaba encima aunque
+  se volviera a entrar con usuario y contraseña. La causa: `copia.js` importa
+  `pantallas/usuarios.js`, y sus botones de Perfil, Editar, Cerrar sesión y Eliminar perfil se
+  conectaban también en línea. Ahora solo se conectan en el modo local. No toca datos.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no
