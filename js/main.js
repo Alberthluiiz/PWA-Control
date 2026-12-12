@@ -69,3 +69,5 @@ document.addEventListener("vista-mostrada", contarPendientes);
 iniciarNavegacion();
 await mostrarUsuario();
 if (!usuarioActivo()) abrirEntrar();
+// La app terminó de arrancar (lo usan las pruebas automáticas)
+document.documentElement.dataset.lista = "1";

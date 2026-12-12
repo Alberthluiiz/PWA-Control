@@ -37,7 +37,10 @@
 //   1.9.0: "Mi coordinador" en el encabezado del auxiliar (de Supabase) y
 //   sistema visual nuevo "Control · Nocturno" con acento azul eléctrico
 //   (css §30). Plan completo en docs/AUDITORIA-v1.9.md.
-export const VERSION_APP = "1.9.0";
+//   1.9.1: SEGURIDAD: con internet lento, tocar "Entrar" antes de que
+//   cargara la app dejaba la contraseña en la dirección. Ahora el botón
+//   espera a la app, el formulario es POST y la dirección se limpia.
+export const VERSION_APP = "1.9.1";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

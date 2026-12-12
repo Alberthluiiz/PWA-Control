@@ -171,6 +171,16 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
     - ventanas con fondo desenfocado y barra de navegación tipo vidrio con la sección activa marcada;
     - transiciones suaves que se apagan con "reducir movimiento".
   - Solo cambia la apariencia: los ids, los botones y la lógica son los mismos.
+- **Versión 1.9.1 (seguridad).** Con internet lento, si se tocaba "Entrar" antes de que cargara la
+  app, el navegador enviaba el formulario por su cuenta. La contraseña quedaba escrita en la
+  dirección (`?usuario=…&contrasena=…`): en el historial del navegador y en los registros del
+  servidor. Pasaba desde la 1.6.0 y apareció en las pruebas de "Mi coordinador". Arreglo:
+  - el botón "Entrar" viene desactivado y `sesion.js` lo activa cuando ya maneja el envío;
+  - el formulario es `method="post"`, así que nunca pone datos en la dirección;
+  - una dirección que traiga `usuario=` o `contrasena=` se limpia al abrir la app.
+
+  No toca datos ni el servidor. Recomendación: si alguien usó la app con internet muy lento,
+  que cambie su contraseña desde Perfil.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

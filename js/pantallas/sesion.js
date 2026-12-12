@@ -41,6 +41,21 @@ const ROLES = { av: "Auxiliar de venta", cv: "Coordinador", admin: "Administrado
 const esCoordinador = (perfil) => perfil && perfil.rol !== "av";
 const REFRESCAR_CADA_MS = 2 * 60 * 1000;
 
+// SEGURIDAD (1.9.0). Antes, con internet lento, tocar "Entrar" antes de
+// que cargara la app enviaba el formulario "a la antigua" y dejaba
+// "?usuario=...&contrasena=..." en la dirección (historial y registros
+// del servidor). Ahora el botón viene desactivado en index.html y se
+// activa aquí, cuando el envío ya lo maneja este archivo.
+{
+  const direccion = new URL(location.href);
+  if (direccion.searchParams.has("contrasena") || direccion.searchParams.has("usuario")) {
+    direccion.searchParams.delete("contrasena");
+    direccion.searchParams.delete("usuario");
+    history.replaceState(null, "", direccion.pathname + direccion.search + direccion.hash);
+  }
+}
+botonEntrar.disabled = false;
+
 // En línea los datos NO quedan solo en el celular: el pie lo dice bien
 $("#texto-privacidad").textContent = "Datos protegidos: solo tú y tu coordinador los ven";
 

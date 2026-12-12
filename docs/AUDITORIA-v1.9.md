@@ -94,6 +94,7 @@ Cada etapa es pequeña, se prueba completa y la publicas tú.
 | Versión | Contenido |
 |---|---|
 | **1.9.0** | "Mi coordinador" (hecho) + **sistema de diseño**: variables nuevas (color, superficie, radio, espacio, sombra, movimiento), botones, tarjetas, campos, modales, chips, navegación y transiciones en las dos vistas y los dos temas. |
-| 1.9.1 | **AV:** encabezado con saludo, Inicio reorganizado (Necesita atención y Últimos movimientos), historial y avisos con pestañas. |
-| 1.9.2 | **CV:** franja de indicadores y filtros rápidos en Revisión, detalle de OT con barra de acciones y línea de tiempo, Auxiliares con tarjetas y detalle por pestañas. |
-| 1.9.3 | **Código:** separar `coordinador.js` en módulos y ordenar `styles.css` por componentes, sin cambiar el comportamiento. Cierre con informe final (fase 7). |
+| 1.9.1 | **Seguridad** (hecho): la contraseña podía quedar en la dirección al tocar "Entrar" antes de que cargara la app (ver MODO-EN-LINEA.md). |
+| 1.9.2 | **AV:** encabezado con saludo, Inicio reorganizado (Necesita atención y Últimos movimientos), historial y avisos con pestañas. |
+| 1.9.3 | **CV:** franja de indicadores y filtros rápidos en Revisión, detalle de OT con barra de acciones y línea de tiempo, Auxiliares con tarjetas y detalle por pestañas. |
+| 1.9.4 | **Código:** separar `coordinador.js` en módulos y ordenar `styles.css` por componentes, sin cambiar el comportamiento. Cierre con informe final (fase 7). |

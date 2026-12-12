@@ -663,7 +663,7 @@
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
-        v<span class="version-app">1.9.0</span> ·
+        v<span class="version-app">1.9.1</span> ·
         <a href="https://github.com/Alberthluiiz/PWA-Control" target="_blank" rel="noopener">GitHub</a>
       </p>
     </footer>
@@ -979,7 +979,7 @@
         </section>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.9.0</span><br />
+          Versión <span class="version-app">1.9.1</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -1018,7 +1018,11 @@
 
         <section class="login-tarjeta">
           <h2 class="login-bienvenida">¡Hola! Ingresa a tu cuenta</h2>
-          <form id="form-sesion" class="formulario" novalidate>
+          <!-- method="post" y el botón desactivado hasta que cargue la app
+               (1.9.0): así la contraseña NUNCA queda escrita en la dirección,
+               aunque se toque "Entrar" antes de tiempo con internet lento.
+               pantallas/sesion.js activa el botón y maneja el envío. -->
+          <form id="form-sesion" class="formulario" method="post" novalidate>
             <label class="campo">
               <span>Usuario</span>
               <span class="campo-con-icono">
@@ -1039,7 +1043,7 @@
               </span>
             </label>
             <p class="mensaje-error" id="error-sesion" role="alert" hidden></p>
-            <button type="submit" class="boton-principal login-entrar" id="boton-entrar">Entrar</button>
+            <button type="submit" class="boton-principal login-entrar" id="boton-entrar" disabled>Entrar</button>
             <button type="button" class="boton-texto" id="seguir-sin-sesion" hidden>Seguir sin conexión por ahora</button>
           </form>
           <p class="login-ayuda">
@@ -1064,7 +1068,7 @@
         </ul>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.9.0</span><br />
+          Versión <span class="version-app">1.9.1</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
