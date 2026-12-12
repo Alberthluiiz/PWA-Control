@@ -3,8 +3,8 @@
 // =========================================================
 // El coordinador gestiona a SUS auxiliares desde la app:
 //   crear        { nombre, usuario }      → { usuario, nombre, contrasena }
-//   contrasena   { auxiliarId }           → { usuario, contrasena }
-//   quitar       { auxiliarId, motivo }   → { ok }   (queda desactivado)
+//   contrasena   { auxiliarId }           → { usuario, contrasena }  (temporal: al entrar pone la suya)
+//   quitar       { auxiliarId, motivo }   → { ok }   (sale de la lista; su cuenta sigue activa)
 //   reincorporar { auxiliarId }           → { ok }
 //   disponibles  {}                       → { auxiliares: [...] } sin coordinador
 //
@@ -25,7 +25,6 @@ const ORIGENES = new Set([
   "http://localhost:8765",
 ]);
 const DOMINIO = "pwa-control.invalid"; // usuario → usuario@pwa-control.invalid
-const BLOQUEO = "876000h"; // ~100 años = cuenta desactivada
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -140,9 +139,10 @@ Deno.serve(async (req) => {
     }
 
     if (accion === "quitar") {
+      // Sale de la lista del coordinador (que deja de ver sus datos), pero
+      // la cuenta sigue activa: el auxiliar entra y ve todo lo suyo
+      // (migración 20261212000009).
       await sql("staff_remove_auxiliary", { p_actor: actor, p_aux: aux, p_reason: String(cuerpo.motivo || "") });
-      // Además, la cuenta ya no puede iniciar sesión
-      await admin.auth.admin.updateUserById(aux, { ban_duration: BLOQUEO }).catch(() => {});
       return responder({ ok: true });
     }
 

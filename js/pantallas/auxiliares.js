@@ -5,20 +5,26 @@
      actual y un buscador.
    - Agregar: crear la cuenta de un auxiliar nuevo (la app genera la
      contraseña) o reincorporar a uno que no tiene coordinador.
-   - Contraseña nueva (si la olvidó) y Quitar (queda desactivado).
+   - "Opciones" de cada auxiliar (una hoja con botones grandes):
+       · Editar nombre (si se registró mal) → función rename_auxiliary
+       · Celular
+       · Contraseña temporal nueva (si la olvidó): al entrar, el auxiliar
+         crea su contraseña personal (pantallas/contrasena.js)
+       · Quitar de mi lista: sale de la lista y el coordinador deja de ver
+         TODO lo suyo; su cuenta sigue activa y él conserva sus datos.
    - Celular (para mandarle mensajes por WhatsApp desde "Mejorar"):
      lo guarda la función set_auxiliary_phone (solo de SUS auxiliares).
    Todo lo de cuentas lo hace la Edge Function "gestion-auxiliares": la
    clave de administrador nunca está en la app. El servidor revisa que el
    auxiliar sea de este coordinador.
    ========================================================= */
-import { cargarBandeja, turnosEntre, gestionarAuxiliares, guardarCelular, ESTADO_OT } from "../datos/supabase/coordinador.js";
+import { cargarBandeja, turnosEntre, gestionarAuxiliares, guardarCelular, cambiarNombre, ESTADO_OT } from "../datos/supabase/coordinador.js";
 import { normalizarCelular, mostrarCelular } from "../utilidades/celular.js";
 import { cumplimientoMes } from "../servicios/cumplimiento.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
 import { formatearFecha } from "../utilidades/fechas.js";
-import { confirmar, pedirTexto, avisar } from "../utilidades/dialogos.js";
+import { confirmar, pedirTexto, avisar, elegirAccion } from "../utilidades/dialogos.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -107,14 +113,18 @@ function pintarLista() {
     avatar.setAttribute("aria-hidden", "true");
     const textos = crear("div", "aux-textos");
     textos.append(
-      crear("strong", "", perfil.full_name),
+      crear("strong", "aux-nombre", perfil.full_name),
       crear("small", "", `@${perfil.username}${perfil.desde ? ` · desde ${formatearFecha(perfil.desde)}` : ""}`),
       crear("small", `aux-celular${perfil.celular ? "" : " sin-celular"}`, perfil.celular ? `Cel. ${mostrarCelular(perfil.celular)}` : "Sin celular registrado"),
     );
-    const porcentaje = r.sinRegistros
-      ? crear("span", "aux-porcentaje", "—")
-      : crear("span", `aux-porcentaje ${r.cumple ? "verde" : "rojo"}`, formatoPorcentaje(r.porcentaje));
-    porcentaje.title = r.sinRegistros ? "Sin registros este mes" : `${r.total} turnos este mes`;
+    // Todavía no entra a crear su contraseña personal
+    if (perfil.must_change_password) textos.appendChild(crear("span", "aux-chip", "Aún usa la contraseña temporal"));
+    const porcentaje = crear("span", "aux-porcentaje" + (r.sinRegistros ? "" : r.cumple ? " verde" : " rojo"));
+    porcentaje.append(
+      crear("strong", "", r.sinRegistros ? "—" : formatoPorcentaje(r.porcentaje)),
+      crear("small", "", r.sinRegistros ? "sin turnos" : `${r.total} turnos`),
+    );
+    porcentaje.title = r.sinRegistros ? "Sin registros este mes" : `Cumplimiento del mes: ${r.total} turnos`;
     const fila = crear("div", "aux-fila");
     fila.append(avatar, textos, porcentaje);
 
@@ -123,14 +133,10 @@ function pintarLista() {
       const b = crear("button", clase, texto);
       b.type = "button";
       b.dataset.accion = accion;
+      b.setAttribute("aria-label", `${texto} de ${perfil.full_name}`);
       return b;
     };
-    acciones.append(
-      boton("Ver OT", "ver"),
-      boton(perfil.celular ? "Cambiar celular" : "Agregar celular", "celular"),
-      boton("Contraseña nueva", "contrasena"),
-      boton("Quitar", "quitar", "boton-secundario boton-peligro"),
-    );
+    acciones.append(boton("Ver sus OT", "ver"), boton("Opciones", "opciones"));
     li.append(fila, acciones);
     lista.appendChild(li);
   }
@@ -178,8 +184,50 @@ $("#aux-lista").addEventListener("click", async (evento) => {
     document.dispatchEvent(new CustomEvent("ver-ot-de", { detail: perfil.id }));
     return;
   }
+  const accion = await elegirAccion({
+    titulo: perfil.full_name,
+    texto: `@${perfil.username}`,
+    opciones: [
+      { valor: "nombre", texto: "Editar nombre", detalle: "Si se registró mal" },
+      { valor: "celular", texto: perfil.celular ? "Cambiar celular" : "Agregar celular", detalle: "Para enviarle mensajes por WhatsApp" },
+      { valor: "contrasena", texto: "Contraseña temporal nueva", detalle: "Si olvidó la suya. Al entrar crea una personal" },
+      { valor: "quitar", texto: "Quitar de mi lista", detalle: "Dejas de ver sus datos. Él conserva los suyos", peligro: true },
+    ],
+  });
+  if (!accion) return;
+  boton.disabled = true;
+  try {
+    await ACCIONES[accion](perfil);
+  } finally {
+    boton.disabled = false;
+  }
+});
 
-  if (boton.dataset.accion === "celular") {
+const ACCIONES = {
+  async nombre(perfil) {
+    const texto = await pedirTexto("Corrige el nombre completo. Se actualiza en tu panel y en la app del auxiliar.", {
+      titulo: "Editar nombre",
+      etiqueta: "Nombre completo",
+      valor: perfil.full_name,
+      aceptar: "Guardar",
+    });
+    if (texto === null) return;
+    const nombre = texto.trim().replace(/\s+/g, " ");
+    if (nombre === perfil.full_name) return;
+    if (nombre.length < 2 || nombre.length > 120) {
+      avisar("Escribe el nombre completo (de 2 a 120 letras).", { titulo: "Nombre no válido", tipo: "alerta" });
+      return;
+    }
+    try {
+      await cambiarNombre(perfil.id, nombre);
+      mostrarMensaje("Nombre guardado");
+      await pintarAuxiliares();
+    } catch (e) {
+      avisar(mensajeDe(e), { titulo: "No se pudo guardar", tipo: "error" });
+    }
+  },
+
+  async celular(perfil) {
     const texto = await pedirTexto(
       `Celular de ${perfil.full_name} para enviarle mensajes por WhatsApp. Déjalo vacío para quitarlo.`,
       { titulo: "Celular del auxiliar", etiqueta: "Celular", valor: mostrarCelular(perfil.celular).replace(/\s/g, ""), aceptar: "Guardar", inputmode: "tel" },
@@ -190,63 +238,54 @@ $("#aux-lista").addEventListener("click", async (evento) => {
       avisar("Escríbelo así: 0991234567 (10 números).", { titulo: "Celular no válido", tipo: "alerta" });
       return;
     }
-    boton.disabled = true;
     try {
       await guardarCelular(perfil.id, celular);
       mostrarMensaje(celular ? "Celular guardado" : "Celular quitado");
       await pintarAuxiliares();
     } catch (e) {
       avisar(mensajeDe(e), { titulo: "No se pudo guardar", tipo: "error" });
-    } finally {
-      boton.disabled = false;
     }
-    return;
-  }
+  },
 
-  if (boton.dataset.accion === "contrasena") {
+  async contrasena(perfil) {
     const si = await confirmar(
-      `Se creará una contraseña nueva para ${perfil.full_name} (@${perfil.username}). La anterior deja de funcionar.`,
-      { titulo: "¿Contraseña nueva?", aceptar: "Generar" },
+      `Se creará una contraseña temporal para ${perfil.full_name} (@${perfil.username}). La anterior deja de funcionar. Al entrar con ella, la app le pedirá crear su contraseña personal.`,
+      { titulo: "¿Contraseña temporal nueva?", aceptar: "Generar" },
     );
     if (!si) return;
-    boton.disabled = true;
     try {
       const r = await gestionarAuxiliares("contrasena", { auxiliarId: perfil.id });
       mostrarCredenciales({
-        titulo: "Contraseña nueva",
-        texto: `Entrégasela a ${perfil.full_name}. Con ella entra desde ahora.`,
+        titulo: "Contraseña temporal",
+        texto: `Entrégasela a ${perfil.full_name}. Al entrar, la app le pedirá crear su contraseña personal.`,
         usuario: r.usuario,
         contrasena: r.contrasena,
       });
+      pintarAuxiliares();
     } catch (e) {
       avisar(mensajeDe(e), { titulo: "No se pudo cambiar", tipo: "error" });
-    } finally {
-      boton.disabled = false;
     }
-    return;
-  }
+  },
 
-  if (boton.dataset.accion === "quitar") {
+  async quitar(perfil) {
     const motivo = await pedirTexto(
-      `${perfil.full_name} saldrá de tu lista y su cuenta quedará desactivada (ya no podrá entrar). Sus turnos y OT se conservan, y lo puedes reincorporar después.`,
-      { titulo: "Quitar auxiliar", etiqueta: "Motivo (ej: renunció, cambio de equipo)", aceptar: "Quitar" },
+      `${perfil.full_name} saldrá de tu lista y dejarás de ver sus turnos, OT y avisos. Su cuenta NO se borra: puede seguir entrando a su app y ver todo lo que registró. Lo puedes reincorporar después.`,
+      { titulo: "Quitar de mi lista", etiqueta: "Motivo (ej: renunció, cambio de equipo)", aceptar: "Quitar" },
     );
     if (motivo === null) return;
     if (motivo.trim().length < 3) {
       avisar("Escribe el motivo (al menos 3 letras).", { titulo: "Falta el motivo", tipo: "alerta" });
       return;
     }
-    boton.disabled = true;
     try {
       await gestionarAuxiliares("quitar", { auxiliarId: perfil.id, motivo: motivo.trim() });
       mostrarMensaje(`${perfil.full_name.split(" ")[0]} salió de tu lista`);
       await pintarAuxiliares();
     } catch (e) {
-      boton.disabled = false;
       avisar(mensajeDe(e), { titulo: "No se pudo quitar", tipo: "error" });
     }
-  }
-});
+  },
+};
 
 /* ---------- 4. Agregar: cuenta nueva o reincorporar ---------- */
 const dialogoAgregar = $("#dialogo-agregar-aux");
@@ -309,7 +348,7 @@ formNuevo.addEventListener("submit", async (evento) => {
     dialogoAgregar.close();
     mostrarCredenciales({
       titulo: "Cuenta creada",
-      texto: `${r.nombre} ya está en tu lista. Entrégale estos datos para que entre a la app.`,
+      texto: `${r.nombre} ya está en tu lista. Entrégale estos datos: la contraseña es temporal y al entrar la app le pedirá crear la suya.`,
       usuario: r.usuario,
       contrasena: r.contrasena,
     });

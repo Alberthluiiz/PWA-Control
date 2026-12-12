@@ -481,22 +481,26 @@
            (pantallas/coordinador.js) -->
       <section class="vista" data-vista="coord" hidden>
         <div id="coord-bandeja">
-          <div class="resumen-tres" id="coord-resumen"></div>
+          <!-- Cada pestaña es filtro y resumen a la vez (cuántas y cuánto suman).
+               coordinador.js → pintarResumen -->
+          <div class="estado-tabs" id="coord-filtros" role="group" aria-label="Ver OT por estado">
+            <button type="button" class="filtro estado-tab estado-tab-amarillo activo" data-filtro="pendiente"><span>Por revisar</span><strong>0</strong><small>$0,00</small></button>
+            <button type="button" class="filtro estado-tab estado-tab-verde" data-filtro="valida"><span>Validadas</span><strong>0</strong><small>$0,00</small></button>
+            <button type="button" class="filtro estado-tab estado-tab-rojo" data-filtro="no-valida"><span>No validadas</span><strong>0</strong><small>$0,00</small></button>
+          </div>
           <div class="tarjeta">
             <label class="buscador">
               <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <input type="search" id="coord-buscar" placeholder="Buscar por auxiliar, N.º de OT, OR o motivo" aria-label="Buscar OT" autocomplete="off" enterkeyhint="search" />
+              <input type="search" id="coord-buscar" placeholder="Buscar auxiliar, N.º de OT, OR o motivo" aria-label="Buscar OT" autocomplete="off" enterkeyhint="search" />
             </label>
-            <label class="campo">
-              <span>Auxiliar</span>
-              <select id="coord-auxiliar"><option value="">Todos mis auxiliares</option></select>
-            </label>
-            <div class="filtros" id="coord-filtros">
-              <button type="button" class="filtro activo" data-filtro="pendiente">Por revisar</button>
-              <button type="button" class="filtro" data-filtro="valida">Validadas</button>
-              <button type="button" class="filtro" data-filtro="no-valida">No validadas</button>
-              <button type="button" class="filtro" data-filtro="todas">Todas</button>
+            <div class="coord-filtro-fila">
+              <label class="campo">
+                <span class="solo-lector">Auxiliar</span>
+                <select id="coord-auxiliar" aria-label="Auxiliar"><option value="">Todos mis auxiliares</option></select>
+              </label>
+              <button type="button" class="filtro chip-todas" data-filtro="todas" aria-label="Ver todas las OT">Todas</button>
             </div>
+            <p class="coord-lista-titulo" id="coord-lista-titulo" aria-live="polite"></p>
             <p class="mensaje-error" id="coord-error" role="alert" hidden></p>
             <ul class="lista-ot" id="coord-lista"></ul>
             <button type="button" class="boton-secundario boton-ancho" id="coord-actualizar">Actualizar</button>
@@ -560,9 +564,9 @@
             <p class="mensaje-error" id="aux-error" role="alert" hidden></p>
             <ul class="lista-auxiliares" id="aux-lista"></ul>
             <p class="campo-ayuda">
-              El porcentaje es el cumplimiento del mes actual. Si un auxiliar olvida su contraseña,
-              tócalo y elige "Contraseña nueva". Quitar a un auxiliar desactiva su cuenta: sus
-              turnos y OT se conservan y lo puedes reincorporar después.
+              El porcentaje es el cumplimiento del mes actual. En "Opciones" puedes corregir el nombre,
+              el celular o darle una contraseña temporal (al entrar, crea la suya). Si lo quitas de tu
+              lista, dejas de ver sus datos, pero su cuenta sigue: él conserva todo lo que registró.
             </p>
           </div>
         </div>
@@ -572,7 +576,7 @@
         <div id="coord-mejorar" hidden>
           <div class="tarjeta">
             <div class="historial-encabezado">
-              <h2 class="titulo-tarjeta">Necesitan mejorar</h2>
+              <h2 class="titulo-tarjeta paso-titulo"><span class="paso-numero" aria-hidden="true">1</span>Elige a quién</h2>
               <span class="mejorar-mes" id="mejorar-mes"></span>
             </div>
             <p class="cumpl-resumen" id="mejorar-resumen"></p>
@@ -589,8 +593,11 @@
           </div>
 
           <div class="tarjeta">
-            <h2 class="titulo-tarjeta">Mensaje</h2>
-            <p class="campo-ayuda">Elige una idea o escribe la tuya. Llega a la campana de su app y, con un toque, a su WhatsApp.</p>
+            <div class="historial-encabezado">
+              <h2 class="titulo-tarjeta paso-titulo"><span class="paso-numero" aria-hidden="true">2</span>Escribe el mensaje</h2>
+              <span class="mejorar-elegidos" id="mejorar-elegidos" hidden></span>
+            </div>
+            <p class="campo-ayuda">Toca una idea para empezar o escribe la tuya. Llega a la campana de su app y, con un toque, a su WhatsApp.</p>
             <div class="chips" id="mejorar-plantillas">
               <button type="button" class="chip-boton" data-plantilla="meta">Recordar la meta</button>
               <button type="button" class="chip-boton" data-plantilla="limite">Ya no puede descuadrar</button>
@@ -616,32 +623,56 @@
           </div>
 
           <div class="tarjeta" id="mejorar-enviados" hidden>
-            <h2 class="titulo-tarjeta">Enviado a la app</h2>
+            <h2 class="titulo-tarjeta paso-titulo"><span class="paso-numero" aria-hidden="true">3</span>Enviado a la app</h2>
             <p class="campo-ayuda">Ya les llegó el aviso a su app. Toca <strong>WhatsApp</strong> en cada uno para enviarlo también a su celular (se abre WhatsApp con el mensaje listo; solo toca Enviar).</p>
             <ul class="lista-enviados" id="mejorar-enviados-lista"></ul>
           </div>
         </div>
 
         <div id="coord-detalle" hidden>
-          <div class="tarjeta">
-            <a class="enlace-volver" href="#coord">‹ Volver a la bandeja</a>
-            <div class="fila-separada">
-              <span class="etiqueta" id="coord-estado"></span>
-              <strong class="monto-grande" id="coord-monto"></strong>
+          <!-- Revisar UNA OT: primero lo que pasó, después la decisión -->
+          <div class="tarjeta coord-ficha">
+            <div class="fila-separada ficha-arriba">
+              <a class="enlace-volver" href="#coord">‹ Volver</a>
+              <span class="ficha-posicion" id="coord-posicion"></span>
             </div>
-            <p class="detalle-motivo" id="coord-motivo"></p>
+            <div class="ficha-persona">
+              <span class="avatar" id="coord-avatar" aria-hidden="true"></span>
+              <div class="ficha-persona-textos">
+                <strong id="coord-persona"></strong>
+                <small id="coord-sub"></small>
+              </div>
+              <span class="etiqueta" id="coord-estado"></span>
+            </div>
+            <div class="ficha-monto">
+              <strong class="monto-grande" id="coord-monto"></strong>
+              <span id="coord-efecto"></span>
+            </div>
+            <div class="ficha-motivo">
+              <span>Lo que explicó el auxiliar</span>
+              <p class="detalle-motivo" id="coord-motivo"></p>
+            </div>
             <dl class="datos-dos" id="coord-datos"></dl>
+            <div class="ficha-turno" id="coord-turno"></div>
           </div>
 
           <div class="tarjeta tarjeta-accion">
-            <h2 class="titulo-tarjeta">Tu revisión</h2>
+            <h2 class="titulo-tarjeta">¿Qué decides?</h2>
             <form id="form-revision" class="formulario" novalidate>
+              <div class="decision">
+                <button type="submit" class="boton-decision boton-valida" value="validada">
+                  <strong>✓ Validar</strong><small id="coord-si-valida">No se descuenta</small>
+                </button>
+                <button type="submit" class="boton-decision boton-no-valida" value="no_validada">
+                  <strong>✕ No validar</strong><small id="coord-no-valida">El faltante se descuenta</small>
+                </button>
+              </div>
               <label class="campo">
-                <span>Comentario para el auxiliar <small>(lo verá en su OT)</small></span>
+                <span>Comentario para el auxiliar <small>(obligatorio si no la validas)</small></span>
                 <textarea name="comentario" rows="3" maxlength="1000" placeholder="Ej: falta el comprobante del depósito"></textarea>
               </label>
               <details class="coord-correccion">
-                <summary>Corregir datos de la OT</summary>
+                <summary>Corregir monto o tipo de diferencia</summary>
                 <fieldset class="grupo">
                   <legend>Diferencia</legend>
                   <div class="segmentado">
@@ -659,23 +690,18 @@
                 <p class="campo-ayuda">Si cambias algo, la OT queda marcada como "Corregida" y el auxiliar recibe un aviso.</p>
               </details>
               <p class="mensaje-error" id="error-revision" role="alert" hidden></p>
-              <div class="fila-dos">
-                <button type="submit" class="boton-estado boton-valida" value="validada">✓ Validar</button>
-                <button type="submit" class="boton-estado boton-no-valida" value="no_validada">✕ No validar</button>
+              <div class="revision-secundarias">
+                <button type="submit" class="boton-texto" value="comentario">Solo guardar comentario o corrección</button>
+                <button type="submit" class="boton-texto" value="pendiente" id="coord-reabrir" hidden>Volver a dejarla pendiente</button>
               </div>
-              <button type="submit" class="boton-secundario boton-ancho" value="comentario">Solo guardar comentario o corrección</button>
-              <button type="submit" class="boton-texto" value="pendiente" id="coord-reabrir" hidden>Volver a revisión (pendiente)</button>
             </form>
-            <p class="campo-ayuda">
-              Validada = no se descuenta. No validada = el faltante se descuenta. Todo queda en el
-              historial y el auxiliar recibe un aviso.
-            </p>
+            <p class="campo-ayuda">El auxiliar recibe un aviso con tu decisión y todo queda en el historial.</p>
           </div>
 
-          <div class="tarjeta">
-            <h2 class="titulo-tarjeta">Historial</h2>
+          <details class="tarjeta coord-historial-caja">
+            <summary class="titulo-tarjeta">Historial de la OT</summary>
             <ol class="linea-tiempo" id="coord-historial"></ol>
-          </div>
+          </details>
         </div>
       </section>
 
@@ -741,7 +767,7 @@
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
-        v<span class="version-app">1.6.2</span> ·
+        v<span class="version-app">1.7.0</span> ·
         <a href="https://github.com/Alberthluiiz/PWA-Control" target="_blank" rel="noopener">GitHub</a>
       </p>
     </footer>
@@ -823,7 +849,7 @@
         </div>
       </form>
       <div id="aux-reincorporar" hidden>
-        <p class="ventana-texto">Auxiliares que hoy no tienen coordinador. Al reincorporarlo vuelve a poder entrar con su contraseña de antes.</p>
+        <p class="ventana-texto">Auxiliares que hoy no tienen coordinador. Al reincorporarlo, vuelves a ver sus turnos y OT. Entra con su misma contraseña.</p>
         <p class="mensaje-error" id="aux-reinc-error" role="alert" hidden></p>
         <ul class="lista-auxiliares lista-reincorporar" id="aux-disponibles"></ul>
         <div class="ventana-botones ventana-botones-uno">
@@ -900,7 +926,7 @@
         </section>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.6.2</span><br />
+          Versión <span class="version-app">1.7.0</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -985,10 +1011,49 @@
         </ul>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.6.2</span><br />
+          Versión <span class="version-app">1.7.0</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
+    </dialog>
+
+    <!-- ================= CONTRASEÑA PERSONAL (solo en línea) =================
+         Obligatoria al entrar con una contraseña temporal (la que entrega el
+         coordinador); también desde Perfil → "Cambiar mi contraseña".
+         pantallas/contrasena.js -->
+    <dialog id="dialogo-contrasena" class="dialogo ventana" aria-labelledby="contrasena-titulo">
+      <div class="ventana-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><path d="M12 14v3" /></svg>
+      </div>
+      <h2 id="contrasena-titulo">Crea tu contraseña personal</h2>
+      <p class="ventana-texto" id="contrasena-texto">Entraste con una contraseña temporal. Crea una que solo tú conozcas: con ella entrarás desde ahora.</p>
+      <form id="form-contrasena" class="formulario" novalidate>
+        <!-- Para que el celular ofrezca guardar la contraseña con el usuario correcto -->
+        <input type="text" name="usuario" autocomplete="username" hidden />
+        <label class="campo">
+          <span>Contraseña nueva</span>
+          <input type="password" name="nueva" maxlength="72" autocomplete="new-password" placeholder="Mínimo 8, con letras y números" />
+        </label>
+        <label class="campo">
+          <span>Repite la contraseña</span>
+          <input type="password" name="repetir" maxlength="72" autocomplete="new-password" placeholder="Escríbela otra vez" />
+        </label>
+        <label class="mejorar-opcion">
+          <input type="checkbox" name="ver" />
+          <span>Mostrar lo que escribo</span>
+        </label>
+        <ul class="contrasena-reglas" id="contrasena-reglas" aria-live="polite">
+          <li data-regla="largo">Al menos 8 caracteres</li>
+          <li data-regla="letra">Una letra</li>
+          <li data-regla="numero">Un número</li>
+          <li data-regla="igual">Las dos coinciden</li>
+        </ul>
+        <p class="mensaje-error" id="contrasena-error" role="alert" hidden></p>
+        <div class="ventana-botones">
+          <button type="button" class="boton-secundario" id="contrasena-cancelar">Cancelar</button>
+          <button type="submit" class="boton-principal" id="contrasena-guardar">Guardar</button>
+        </div>
+      </form>
     </dialog>
 
     <!-- ================= AVISOS Y ENVÍOS (solo en línea) ================= -->
@@ -1132,6 +1197,7 @@
         </p>
       </section>
       <button type="button" class="boton-secundario boton-ancho" id="abrir-subir" hidden>Subir registros de este celular</button>
+      <button type="button" class="boton-secundario boton-ancho" id="cambiar-contrasena" hidden>Cambiar mi contraseña</button>
       <button type="button" class="boton-secundario boton-ancho boton-salir" id="cerrar-sesion">Cerrar sesión</button>
       <button type="button" class="boton-texto boton-eliminar" id="eliminar-perfil">Eliminar perfil</button>
       <button type="button" class="boton-texto" id="cerrar-perfil">Cerrar</button>

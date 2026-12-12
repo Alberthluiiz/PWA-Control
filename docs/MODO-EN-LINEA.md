@@ -90,8 +90,23 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   clave de administrador, que vive **solo en el servidor de Supabase** (nunca en la app ni
   en el repositorio). La función sabe quién pide por su sesión y solo deja actuar a un
   coordinador activo sobre **sus** auxiliares. La contraseña la genera el servidor, se
-  muestra **una vez** y no se guarda. Quitar = cerrar la asignación + desactivar y bloquear
-  la cuenta (sus datos se conservan). Todo queda en la auditoría (`entity = 'account'`).
+  muestra **una vez** y no se guarda. Desde la 1.7.0, quitar = cerrar la asignación (el
+  coordinador deja de ver todo lo del auxiliar) **sin** desactivar la cuenta: el auxiliar
+  sigue entrando y conserva sus datos. Todo queda en la auditoría (`entity = 'account'`).
+- **Versión 1.7.0** (migración `20261212000009`):
+  - **Contraseña personal:** la que genera el coordinador es temporal
+    (`profiles.must_change_password`). Al entrar, `js/pantallas/contrasena.js` obliga a crear
+    una propia (mín. 8, letras y números); `password_changed()` quita la marca. También
+    "Cambiar mi contraseña" en Perfil.
+  - **Editar nombre** del auxiliar (`rename_auxiliary`, solo su coordinador vigente, queda en
+    la auditoría).
+  - **Avisos al coordinador solo con OT:** se quitó el disparador de turnos
+    (`shifts_notify_coordinator`). Los avisos viejos de descuadre no se borran, solo no se
+    muestran. Un coordinador no ve avisos de auxiliares que ya no tiene (política
+    `notifications_select`).
+  - Panel del coordinador rediseñado: pestañas de estado con resumen, ficha de la OT con
+    "¿Qué decides?" y paso automático a la siguiente pendiente, "Opciones" por auxiliar
+    (hoja de acciones) y "Mejorar" en 3 pasos.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

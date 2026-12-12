@@ -157,3 +157,69 @@ export function pedirTexto(
     ],
   });
 }
+
+/* ---------- Menú de acciones (hoja que sube desde abajo) ----------
+   await elegirAccion({ titulo, texto, opciones: [{ valor, texto, detalle, peligro }] })
+   → el valor elegido, o null si cancela. Para no llenar la pantalla de
+   botones (ej: las acciones de cada auxiliar). */
+export function elegirAccion({ titulo = "", texto = "", opciones = [], cancelar = "Cancelar" } = {}) {
+  const paso = cola.then(
+    () =>
+      new Promise((resolver) => {
+        const dialogo = document.createElement("dialog");
+        dialogo.className = "dialogo hoja-acciones";
+        dialogo.setAttribute("aria-labelledby", "hoja-titulo");
+        const h2 = document.createElement("h2");
+        h2.id = "hoja-titulo";
+        h2.textContent = titulo;
+        dialogo.appendChild(h2);
+        if (texto) {
+          const p = document.createElement("p");
+          p.className = "hoja-texto";
+          p.textContent = texto;
+          dialogo.appendChild(p);
+        }
+        let respuesta = null;
+        const lista = document.createElement("div");
+        lista.className = "hoja-opciones";
+        for (const o of opciones) {
+          const boton = document.createElement("button");
+          boton.type = "button";
+          boton.className = `hoja-opcion${o.peligro ? " hoja-opcion-peligro" : ""}`;
+          boton.dataset.valor = o.valor;
+          const fuerte = document.createElement("strong");
+          fuerte.textContent = o.texto;
+          boton.appendChild(fuerte);
+          if (o.detalle) {
+            const chico = document.createElement("small");
+            chico.textContent = o.detalle;
+            boton.appendChild(chico);
+          }
+          boton.addEventListener("click", () => {
+            respuesta = o.valor;
+            dialogo.close();
+          });
+          lista.appendChild(boton);
+        }
+        const cerrar = document.createElement("button");
+        cerrar.type = "button";
+        cerrar.className = "boton-secundario boton-ancho hoja-cancelar";
+        cerrar.textContent = cancelar;
+        cerrar.addEventListener("click", () => dialogo.close());
+        dialogo.append(lista, cerrar);
+        // Tocar fuera de la hoja = cancelar
+        dialogo.addEventListener("click", (e) => {
+          if (e.target === dialogo) dialogo.close();
+        });
+        dialogo.addEventListener("close", () => {
+          dialogo.remove();
+          resolver(respuesta);
+        });
+        document.body.appendChild(dialogo);
+        dialogo.showModal();
+        lista.querySelector("button")?.focus();
+      }),
+  );
+  cola = paso.catch(() => {});
+  return paso;
+}

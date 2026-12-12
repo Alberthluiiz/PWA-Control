@@ -175,6 +175,9 @@ function pintarVista() {
     : mensaje.length < 3
       ? "Escribe el mensaje"
       : `Enviar a ${lista.length} auxiliar${lista.length === 1 ? "" : "es"}`;
+  const elegidosTexto = $("#mejorar-elegidos");
+  elegidosTexto.hidden = !lista.length;
+  elegidosTexto.textContent = `${lista.length} elegido${lista.length === 1 ? "" : "s"}`;
   const vista = $("#mejorar-vista");
   vista.hidden = !lista.length || !mensaje;
   if (vista.hidden) return;

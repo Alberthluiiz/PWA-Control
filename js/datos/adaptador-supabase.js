@@ -350,7 +350,8 @@ export function refrescar() {
     const enCola = new Set((await cola.operaciones()).map((o) => String(o.registroId)));
     const deUsuario = `auxiliary_id=eq.${usuarioId}`;
     const [perfiles, estaciones, nombres, turnos, ots, descuentos, auditoria, avisos] = await Promise.all([
-      cliente.leer("profiles", `select=id,username,full_name,role,active,created_at&id=eq.${usuarioId}`),
+      // select=*: trae también must_change_password (contraseña temporal, migración 009)
+      cliente.leer("profiles", `select=*&id=eq.${usuarioId}`),
       cliente.leer("stations", "select=code,name&active=is.true"),
       cliente.leer("profiles", "select=id,full_name"),
       cliente.leer("shifts", `select=*&${deUsuario}&state=eq.activo&order=shift_date.desc`),
@@ -381,7 +382,10 @@ export function refrescar() {
     mezclar("turnos", turnos, turnoDeServidor); // primero turnos: las OT toman su estación
     mezclar("ot", ots, (f) => otDeServidor(f, auditoria));
     mezclar("descuentos", descuentos, descuentoDeServidor);
-    copia.avisos = avisos.map(avisoDeServidor);
+    // El coordinador solo recibe avisos de OT (pedido del 12/12/2026): los
+    // avisos viejos de "descuadre sin OT" ya no se muestran (no se borran).
+    const esAuxiliar = copia.perfil?.role === "av";
+    copia.avisos = avisos.filter((f) => esAuxiliar || f.kind !== "descuadre").map(avisoDeServidor);
     copia.refrescado = ahoraISO();
     guardarCopia();
     avisar("datos-actualizados");

@@ -14,7 +14,9 @@
 //   gráfica, mensajes y nuevo inicio de sesión.
 //   1.6.1: arreglo, el service worker no se registraba (no se podía instalar).
 //   1.6.2: revisión de diseño para celulares pequeños (nada se sale de su caja).
-export const VERSION_APP = "1.6.2";
+//   1.7.0: panel del coordinador rediseñado, editar nombre, contraseña
+//   personal del auxiliar, quitar sin desactivar y avisos solo con OT.
+export const VERSION_APP = "1.7.0";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

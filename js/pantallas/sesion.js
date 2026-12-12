@@ -21,6 +21,7 @@ import { refrescar, ir } from "./navegacion.js";
 import "./coordinador.js"; // registra la vista #coord (panel del coordinador)
 import { ofrecerSubida, hayDatosLocales } from "./subir-local.js";
 import { avisar, confirmar } from "../utilidades/dialogos.js";
+import { pedirContrasenaPersonal } from "./contrasena.js";
 
 const $ = (selector) => document.querySelector(selector);
 const dialogoSesion = $("#dialogo-sesion");
@@ -78,7 +79,21 @@ function activarPerfil() {
 if (cliente.haySesion() && cliente.usuarioDeSesion()) {
   enLinea.iniciar(cliente.usuarioDeSesion());
   activarPerfil();
-  enLinea.refrescar().catch(() => pintarEstado());
+  enLinea.refrescar().then(revisarContrasenaTemporal, () => pintarEstado());
+}
+
+// ¿Entró con la contraseña TEMPORAL que le dio su coordinador? Primero
+// tiene que crear la suya (la ventana no se puede cerrar).
+let pidiendoContrasena = false;
+async function revisarContrasenaTemporal() {
+  const p = enLinea.perfil();
+  if (!p?.must_change_password || pidiendoContrasena || !cliente.haySesion()) return;
+  pidiendoContrasena = true;
+  try {
+    if (await pedirContrasenaPersonal({ obligatoria: true, usuario: p.username })) await enLinea.refrescar().catch(() => {});
+  } finally {
+    pidiendoContrasena = false;
+  }
 }
 
 /* =================== 1. INICIAR SESIÓN =================== */
@@ -114,6 +129,11 @@ $("#ver-contrasena").addEventListener("click", (evento) => {
 
 // Esc / "atrás" no cierra el inicio de sesión (salvo "Seguir sin conexión")
 dialogoSesion.addEventListener("cancel", (evento) => evento.preventDefault());
+// Chrome deja cerrarla a la fuerza si se insiste con Esc/atrás: sin
+// nadie con sesión en el celular, se vuelve a abrir.
+dialogoSesion.addEventListener("close", () => {
+  if (!usuarioActivo()) dialogoSesion.showModal();
+});
 botonSeguir.addEventListener("click", () => dialogoSesion.close());
 
 // Si la cuenta no puede usar esta pantalla, se cierra y se borra todo
@@ -144,6 +164,7 @@ formSesion.addEventListener("submit", async (evento) => {
     activarPerfil();
     dialogoSesion.close();
     await mostrarUsuario();
+    await revisarContrasenaTemporal(); // contraseña temporal → crear la personal
     ofrecerSubida(); // ¿hay registros de la versión local para subir?
     mostrarMensajesNuevos(); // ¿le escribió su coordinador mientras no estaba?
   } catch (error) {
@@ -394,6 +415,7 @@ function abrirPerfil() {
   $("#eliminar-perfil").hidden = true;
   $("#guardar-copia").closest("section").hidden = true;
   $("#abrir-subir").hidden = !hayDatosLocales();
+  $("#cambiar-contrasena").hidden = false;
   // Los recordatorios de "registrar mi turno" son del auxiliar
   $('[data-recordatorio="turno"]').closest("section").hidden = esCoordinador(perfil);
   dialogoPerfil.showModal();
@@ -402,6 +424,10 @@ $("#boton-perfil").addEventListener("click", abrirPerfil);
 $("#nav-perfil").addEventListener("click", abrirPerfil);
 $("#nav-perfil-cv").addEventListener("click", abrirPerfil); // barra del coordinador
 $("#cerrar-perfil").addEventListener("click", () => dialogoPerfil.close());
+$("#cambiar-contrasena").addEventListener("click", () => {
+  dialogoPerfil.close();
+  pedirContrasenaPersonal({ usuario: usuarioActivo()?.usuario || "" });
+});
 
 // Cerrar sesión: primero se intenta enviar lo pendiente. Después se
 // BORRA todo lo de esta persona en el celular, para que quien lo use

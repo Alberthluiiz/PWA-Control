@@ -52,7 +52,7 @@ async function errorDeRespuesta(respuesta) {
   let tipo = "rechazado";
   if (estado >= 500 || estado === 429 || estado === 408) tipo = "servidor";
   else if (estado === 401) tipo = "sesion";
-  return new ErrorSupabase(mensaje, tipo, estado, cuerpo.code || "");
+  return new ErrorSupabase(mensaje, tipo, estado, String(cuerpo.error_code || cuerpo.code || ""));
 }
 
 /* =================== 1. SESIÓN =================== */
@@ -155,6 +155,27 @@ export async function cerrarSesion() {
   } catch {
     /* sin internet: el token vence solo */
   }
+}
+
+// Poner una contraseña PERSONAL (la persona con su sesión abierta).
+// Los mensajes de Supabase se traducen para la persona.
+export async function cambiarContrasena(nueva) {
+  const token = await tokenVigente();
+  const respuesta = await llamar(`${URL_SUPABASE}/auth/v1/user`, {
+    method: "PUT",
+    headers: { apikey: CLAVE_PUBLICA_SUPABASE, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ password: nueva }),
+  });
+  if (respuesta.ok) return;
+  const error = await errorDeRespuesta(respuesta);
+  if (error.codigo === "same_password" || /different from the old/i.test(error.message)) {
+    error.message = "La contraseña nueva tiene que ser distinta a la temporal.";
+  } else if (error.codigo === "weak_password" || /at least|weak|characters/i.test(error.message)) {
+    error.message = "Esa contraseña es muy débil. Usa al menos 8 caracteres, con letras y números.";
+  } else if (error.tipo === "sesion") {
+    error.message = "Tu sesión venció: vuelve a entrar con la contraseña temporal.";
+  }
+  throw error;
 }
 
 /* =================== 2. DATOS (API REST) =================== */
