@@ -18,7 +18,7 @@ import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
 import { META_EFICIENCIA } from "../config.js";
 import { ESTADOS_OT, TIPOS_OT } from "../servicios/ot.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
-import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
+import { aCentavos, centavosATexto, formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
 import { formatearFecha, diasDesde, mesesCompletos } from "../utilidades/fechas.js";
 import { exportarCumplimiento } from "./excel-coordinador.js";
 import { formatoPorcentaje } from "../servicios/turnos.js";
@@ -105,7 +105,7 @@ function itemOT(ot) {
   const motivo = crear("p", "ot-motivo", ot.reason);
 
   const pie = crear("div", "ot-chips");
-  pie.appendChild(crear("span", `ot-chip ${ot.difference_type === "sobrante" ? "chip-sobrante" : "chip-faltante"}`, ot.difference_type === "sobrante" ? "Sobrante" : "Faltante"));
+  pie.appendChild(crear("span", `ot-chip ${ot.difference_type === "sobrante" ? "chip-sobrante" : "chip-faltante"}`, nombreDiferencia(ot.difference_type)));
   pie.appendChild(crear("span", "ot-chip ot-or", `OR: ${ot.operator_name || "No registrado"}`));
   if (estado === "pendiente") {
     const dias = diasDesde(ot.ot_date);
@@ -257,6 +257,8 @@ async function pintarDetalle(id) {
   const estado = estadoApp(ot);
   const persona = nombreAuxiliar(ot.auxiliary_id);
   const sobrante = ot.difference_type === "sobrante";
+  // "Otros" se descuenta igual que un faltante; solo cambia el nombre
+  const queFalta = ot.difference_type === "otros" ? "Descuadre (otros)" : "Faltante";
   document.querySelector("#titulo-vista").textContent = "Revisar OT";
   window.scrollTo({ top: 0 }); // al pasar a la siguiente OT, se empieza arriba
 
@@ -276,10 +278,10 @@ async function pintarDetalle(id) {
   $("#coord-efecto").textContent = sobrante
     ? "Sobrante · no se descuenta"
     : estado === "valida"
-      ? "Faltante cubierto · no se descuenta"
+      ? `${queFalta} cubierto · no se descuenta`
       : estado === "no-valida"
-        ? "Faltante · se descuenta"
-        : "Faltante · se descuenta si no la validas";
+        ? `${queFalta} · se descuenta`
+        : `${queFalta} · se descuenta si no la validas`;
   $("#coord-motivo").textContent = ot.reason;
 
   const lista = $("#coord-datos");
@@ -299,7 +301,7 @@ async function pintarDetalle(id) {
   if (turno) {
     const resultado = turno.result === "cuadrada"
       ? "Cuadrado"
-      : `${turno.difference_type === "sobrante" ? "Sobrante" : "Faltante"}${turno.amount_cents ? ` de ${formatoDinero(turno.amount_cents)}` : ""}`;
+      : `${nombreDiferencia(turno.difference_type)}${turno.amount_cents ? ` de ${formatoDinero(turno.amount_cents)}` : ""}`;
     cajaTurno.append(
       crear("strong", "", `${formatearFecha(turno.shift_date)} · ${nombreEstacion(turno.station_code)}`),
       crear("small", "", `Turno ${turno.shift_type === "fijo" ? "fijo" : "de reserva"} · ${resultado}`),
@@ -314,7 +316,7 @@ async function pintarDetalle(id) {
   form.elements.tipoDiferencia.value = ot.difference_type;
   form.elements.monto.value = centavosATexto(ot.amount_cents);
   form.querySelector(".coord-correccion").open = false;
-  $("#coord-no-valida").textContent = sobrante ? "Queda como descuadre" : "El faltante se descuenta";
+  $("#coord-no-valida").textContent = sobrante ? "Queda como descuadre" : ot.difference_type === "otros" ? "Se descuenta" : "El faltante se descuenta";
   $("#coord-reabrir").hidden = estado === "pendiente";
   form.querySelector(".boton-valida").classList.toggle("actual", estado === "valida");
   form.querySelector(".boton-no-valida").classList.toggle("actual", estado === "no-valida");
@@ -368,7 +370,7 @@ form.addEventListener("submit", async (evento) => {
   const persona = nombreAuxiliar(ot.auxiliary_id);
   const ventanas = {
     validada: { titulo: `Validar ${ot.number}`, texto: "El descuadre queda cubierto y no se descontará.", aceptar: "Validar", tipo: "exito" },
-    no_validada: { titulo: `No validar ${ot.number}`, texto: ot.difference_type === "sobrante" ? "Queda como descuadre del turno." : "El faltante se descontará.", aceptar: "No validar", peligro: true },
+    no_validada: { titulo: `No validar ${ot.number}`, texto: ot.difference_type === "sobrante" ? "Queda como descuadre del turno." : ot.difference_type === "otros" ? "El monto se descontará." : "El faltante se descontará.", aceptar: "No validar", peligro: true },
     pendiente: { titulo: `Devolver ${ot.number}`, texto: "La OT vuelve a quedar pendiente de revisión.", aceptar: "Devolver" },
     comentario: { titulo: hayCorreccion ? "Guardar corrección" : "Guardar comentario", texto: `Se guardará en la ${ot.number}.`, aceptar: "Guardar" },
   };

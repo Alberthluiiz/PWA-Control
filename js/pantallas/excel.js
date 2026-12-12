@@ -21,6 +21,7 @@ import { mismoId } from "../utilidades/ids.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { resumenConOT } from "../servicios/cumplimiento.js";
 import { avisar } from "../utilidades/dialogos.js";
+import { NOMBRES_DIFERENCIA } from "../utilidades/dinero.js";
 
 /* ---------- 1. Ayudas para escribir XML ---------- */
 // Escapar texto: "<", "&" y comillas romperían el XML
@@ -202,7 +203,7 @@ async function exportarExcel(boton) {
         alto = Math.max(alto, Math.round((altoFoto + 8) * 0.75)); // px → puntos
       }
 
-      const diferencia = cuadrada ? "" : turno.tipoDiferencia === "sobrante" ? "Sobrante" : turno.tipoDiferencia === "faltante" ? "Faltante" : "";
+      const diferencia = cuadrada ? "" : NOMBRES_DIFERENCIA[turno.tipoDiferencia] || "";
       // El monto va como NÚMERO en dólares (0.45) para poder sumarlo en Excel
       const monto = !cuadrada && turno.montoCentavos ? turno.montoCentavos / 100 : "";
 

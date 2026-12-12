@@ -545,7 +545,7 @@ export async function subirRegistrosLocales(viejos) {
     if (!problema && !["fijo", "reserva"].includes(t.turno)) problema = "tipo de turno desconocido";
     const noCuadro = t.resultado === "no-cuadrada";
     // Un descuadre siempre lleva tipo y monto (migración 20261211000004)
-    if (!problema && noCuadro && !["faltante", "sobrante"].includes(t.tipoDiferencia)) problema = "descuadre sin indicar faltante o sobrante";
+    if (!problema && noCuadro && !["faltante", "sobrante", "otros"].includes(t.tipoDiferencia)) problema = "descuadre sin indicar faltante o sobrante";
     if (!problema && noCuadro && !montoValido(t.montoCentavos)) problema = "descuadre sin monto";
     if (problema) {
       resultado.problemas.push(`${nombre}: ${problema}`);
@@ -578,7 +578,7 @@ export async function subirRegistrosLocales(viejos) {
     let problema = problemaDeFecha(o.fecha);
     if (!problema && !/^OT-[A-Z0-9]{3,20}$/.test(numero)) problema = "número de OT con formato no válido (debe ser OT- y de 3 a 20 letras o números)";
     if (!problema && !TIPOS_DE_OT.includes(o.tipo)) problema = "tipo de incidencia desconocido";
-    if (!problema && !["faltante", "sobrante"].includes(o.tipoDiferencia)) problema = "falta indicar faltante o sobrante";
+    if (!problema && !["faltante", "sobrante", "otros"].includes(o.tipoDiferencia)) problema = "falta indicar faltante o sobrante";
     if (!problema && !montoValido(o.montoCentavos)) problema = "monto no válido";
     if (!problema && !String(o.motivo || "").trim()) problema = "falta el motivo";
     if (problema) {

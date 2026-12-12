@@ -16,7 +16,7 @@ import {
   sugerirNombresOR,
 } from "../servicios/ot.js";
 import { misTurnos, obtenerTurno } from "../servicios/turnos.js";
-import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
+import { aCentavos, centavosATexto, formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
 import { esDelMes, fechaDeHoy, fechaCorta, formatearFecha, diasDesde } from "../utilidades/fechas.js";
 import { mismoId } from "../utilidades/ids.js";
 import { EN_LINEA } from "../datos/modo.js";
@@ -60,7 +60,7 @@ function itemOT(ot) {
   const arriba = crear("div", "fila-separada");
   arriba.append(crear("strong", "", ot.numero), etiquetaEstado(ot));
   const abajo = crear("div", "fila-separada");
-  const diferencia = ot.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante";
+  const diferencia = nombreDiferencia(ot.tipoDiferencia);
   abajo.append(
     crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}`),
     crear("strong", claseMonto[ot.estado], formatoDinero(ot.montoCentavos)),
@@ -128,7 +128,7 @@ async function llenarTurnos(fecha, elegido) {
   turnos.forEach((t) => {
     const detalle = t.resultado === "cuadrada"
       ? "Cuadrada"
-      : `${t.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante"} ${t.montoCentavos ? formatoDinero(t.montoCentavos) : ""}`;
+      : `${nombreDiferencia(t.tipoDiferencia)} ${t.montoCentavos ? formatoDinero(t.montoCentavos) : ""}`;
     select.appendChild(new Option(`${fechaCorta(t.fecha)} · ${t.estacion} · ${detalle}`, t.id));
   });
   select.value = elegido ?? "";
@@ -270,7 +270,7 @@ async function mostrarDetalle([id]) {
   dato(lista, "Fecha", formatearFecha(ot.fecha));
   dato(lista, "Estación", ot.estacion || "Sin turno");
   dato(lista, "Tipo", TIPOS_OT[ot.tipo] || ot.tipo);
-  dato(lista, "Diferencia", ot.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante");
+  dato(lista, "Diferencia", nombreDiferencia(ot.tipoDiferencia));
   dato(lista, "Origen", ot.origen === "api" ? "Recaudo (API)" : "Registro manual");
   if (ot.estado === "pendiente") {
     const dias = diasDesde(ot.fecha);

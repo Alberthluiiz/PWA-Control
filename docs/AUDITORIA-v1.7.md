@@ -275,3 +275,23 @@ Profesional, sobria y "de operación". La pantalla debe responder primero **¿c�
   - La prueba "en vivo" fallaba si corría justo después de la de cumplimiento, porque esa deja avisos sin leer en la cuenta de prueba. Ahora la prueba abre y cierra los avisos antes de empezar.
 - **Diseño:** revisión a 320–430 px en tema oscuro y claro. Nada se sale de su caja y no hay errores de consola.
 - **Datos reales (solo lectura):** 17 AV, 8 CV, 80 turnos (74 activos), 7 OT y 0 descuentos, igual que antes. El último cambio real en turnos es de las 13:24 UTC, anterior a este trabajo.
+
+### Pedido extra · v1.8.2 (12/12/2026) · botón «Otros»
+
+**Pedido:** «Otros» junto a Faltante y Sobrante.
+
+**Decisiones del usuario:**
+- se descuenta como un faltante;
+- en el turno el monto es opcional;
+- la observación es opcional;
+- va en Turnos y en OT, incluida la corrección del coordinador.
+
+**Base de datos:** migración 011, no destructiva. Debe aplicarse antes de publicar la app.
+- Agrega el valor `otros` al tipo `difference_type`.
+- `tg_shift_rules` deja guardar un turno «otros» sin monto.
+- `tg_notify_coordinator` escribe "registró un descuadre (otros) sin monto". Antes, sin monto, el aviso quedaba vacío y el turno se rechazaba.
+
+**App:**
+- **Nombres:** un solo ayudante, `nombreDiferencia()` en `utilidades/dinero.js`, da el nombre de cada tipo en todas las pantallas y en los Excel.
+- **Descuentos:** «Otros» sin monto aparece como "Otros · sin monto" y no cuenta como "falta el monto".
+- **Etapas:** la etapa 3 (OT y Descuentos) pasa a ser la versión 1.8.3.

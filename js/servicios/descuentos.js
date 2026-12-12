@@ -69,8 +69,11 @@ export async function calcularMes(anio, mes) {
         detalle.push({ turno, ot: susOT, monto, ...montosSobrante(monto) });
         return;
       }
+      // "Otros" se descuenta como un faltante. Sin monto no hay nada que
+      // descontar, y no es un error (con "Otros" el monto es opcional).
       const montos = repartir(monto, susOT);
-      detalle.push({ turno, ot: susOT, monto, ...montos, sobrante: 0, clase: clase(montos) });
+      const sinMontoOtros = !monto && turno.tipoDiferencia === "otros";
+      detalle.push({ turno, ot: susOT, monto, ...montos, sobrante: 0, clase: sinMontoOtros ? "otros-sin-monto" : clase(montos) });
     });
 
   // 2. OT del mes que NO están ligadas a ningún turno: cuentan solas
@@ -111,7 +114,7 @@ export async function calcularMes(anio, mes) {
     saldo,
     // Lo máximo que se podría descontar si las OT pendientes salen no válidas
     maximo: saldo + enRevision,
-    sinMonto: detalle.filter((d) => d.turno && !d.turno.montoCentavos).length,
+    sinMonto: detalle.filter((d) => d.turno && !d.turno.montoCentavos && d.turno.tipoDiferencia !== "otros").length,
   };
 }
 

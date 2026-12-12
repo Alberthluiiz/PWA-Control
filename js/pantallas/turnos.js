@@ -19,7 +19,7 @@ import { misOT, otDelTurno, ESTADOS_OT, TIPOS_OT, normalizarNumero, validarOT, c
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 import { leerFoto } from "../datos/fotos.js";
 import { fechaDeHoy, formatearFecha, etiquetaDia } from "../utilidades/fechas.js";
-import { aCentavos, centavosATexto, formatoDinero } from "../utilidades/dinero.js";
+import { aCentavos, centavosATexto, formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
 import { mismoId } from "../utilidades/ids.js";
 import { esImagenValida } from "../utilidades/seguridad.js";
 import { achicarComprobante } from "../utilidades/imagenes.js";
@@ -74,11 +74,13 @@ const otEnTurno = $("#ot-en-turno");
 const camposOT = $("#campos-ot-turno");
 function actualizarBloqueDiferencia() {
   bloqueDiferencia.hidden = form.elements.resultado.value !== "no-cuadrada";
+  // Con "Otros" el monto es opcional (faltante y sobrante lo exigen)
+  $("#rotulo-monto-turno").textContent = form.elements.tipoDiferencia.value === "otros" ? "Monto (opcional)" : "Monto";
   otEnTurno.hidden = Boolean(turnoEditando); // al editar, sus OT se ven abajo
   camposOT.hidden = form.elements.tieneOT.value !== "si";
 }
 form.addEventListener("change", (evento) => {
-  if (evento.target.name === "resultado" || evento.target.name === "tieneOT") actualizarBloqueDiferencia();
+  if (["resultado", "tieneOT", "tipoDiferencia"].includes(evento.target.name)) actualizarBloqueDiferencia();
 });
 
 // Chips del tipo de incidencia (los mismos de la pantalla de OT)
@@ -355,7 +357,7 @@ const iconoClip = `<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="cu
 function valorDelTurno(turno) {
   if (turno.resultado === "cuadrada") return { texto: "Cuadrada", clase: "verde" };
   if (!turno.montoCentavos) return { texto: "Sin monto", clase: "texto-suave" };
-  const faltante = turno.tipoDiferencia === "faltante";
+  const faltante = turno.tipoDiferencia !== "sobrante"; // "otros" se descuenta como faltante
   return { texto: `${faltante ? "−" : "+"}${formatoDinero(turno.montoCentavos)}`, clase: faltante ? "rojo" : "amarillo" };
 }
 
@@ -374,7 +376,7 @@ function filaTurno(turno, susOT) {
   icono.setAttribute("aria-hidden", "true");
   const info = crear("span", "registro-info");
   const detalle = [turno.turno === "fijo" ? "Fijo" : "Reserva"];
-  if (!cuadrada && turno.tipoDiferencia) detalle.push(turno.tipoDiferencia === "faltante" ? "Faltante" : "Sobrante");
+  if (!cuadrada && turno.tipoDiferencia) detalle.push(nombreDiferencia(turno.tipoDiferencia));
   info.append(crear("strong", "", turno.estacion), crear("small", "", detalle.join(" · ")));
   const valor = valorDelTurno(turno);
   const mas = crear("span", "registro-mas", "⋯");
@@ -385,7 +387,8 @@ function filaTurno(turno, susOT) {
   // Segunda línea (solo si hay algo que decir): OT, avisos, envío, foto, nota
   const extra = crear("div", "registro-extra");
   susOT.forEach((ot) => extra.appendChild(chipOT(ot)));
-  if (!cuadrada && (turno.montoRevisar || !turno.montoCentavos)) {
+  // "Otros" puede ir sin monto: no se marca como "Falta el monto"
+  if (!cuadrada && (turno.montoRevisar || (!turno.montoCentavos && turno.tipoDiferencia !== "otros"))) {
     extra.appendChild(crear("span", "etiqueta etiqueta-pendiente", turno.montoCentavos ? "Revisar monto" : "Falta el monto"));
   }
   const envio = etiquetaSync(turno);

@@ -10,7 +10,7 @@
      id, fecha: "2026-11-10", estacion: "Quitumbe",
      turno: "fijo" | "reserva",
      resultado: "cuadrada" | "no-cuadrada",
-     tipoDiferencia: "faltante" | "sobrante",   ← solo si no cuadró
+     tipoDiferencia: "faltante" | "sobrante" | "otros",   ← solo si no cuadró
      montoCentavos: 45,                          ← solo si no cuadró
      montoRevisar: true,     ← el monto se sacó de la observación (migración)
      observacion: "", comprobante: true, usuarioId,
@@ -69,8 +69,9 @@ export function validarTurno(campos) {
   if (campos.fecha > fechaDeHoy()) return "La fecha no puede ser futura.";
   if (!campos.estacion) return "Elige la estación.";
   if (campos.resultado === "no-cuadrada") {
-    if (!campos.tipoDiferencia) return "Indica si fue faltante o sobrante.";
-    if (!campos.montoCentavos) return "Escribe el monto del descuadre (ej: 0,45).";
+    if (!campos.tipoDiferencia) return "Indica si fue faltante, sobrante u otros.";
+    // Con "Otros" el monto es opcional; faltante y sobrante lo exigen
+    if (!campos.montoCentavos && campos.tipoDiferencia !== "otros") return "Escribe el monto del descuadre (ej: 0,45).";
   }
   return null;
 }

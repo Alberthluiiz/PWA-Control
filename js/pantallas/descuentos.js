@@ -7,7 +7,7 @@ import { registrarVista, refrescar } from "./navegacion.js";
 import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
 import { calcularMes, registrarDescuento, eliminarDescuento } from "../servicios/descuentos.js";
 import { ESTADOS_OT } from "../servicios/ot.js";
-import { aCentavos, formatoDinero } from "../utilidades/dinero.js";
+import { aCentavos, formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
 import { fechaDeHoy, fechaCorta, formatearFecha, mesesCompletos } from "../utilidades/fechas.js";
 import { confirmar } from "../utilidades/dialogos.js";
 import { $, crear } from "../utilidades/dom.js";
@@ -19,6 +19,7 @@ const CLASES = {
   justificado: { color: "verde", texto: "Justificado" },
   sobrante: { color: "texto-suave", texto: "Sobrante · no se descuenta" },
   "sin-monto": { color: "texto-suave", texto: "Falta el monto" },
+  "otros-sin-monto": { color: "texto-suave", texto: "Otros · sin monto" },
 };
 
 /* ---------- 1. Saldo grande y ayuda ---------- */
@@ -80,7 +81,7 @@ function filaDetalle(d) {
   if (d.turno) {
     // Turno descuadrado: va a editar el turno (ahí se ven sus OT)
     enlace.href = `#turnos/editar/${encodeURIComponent(d.turno.id)}`;
-    const diferencia = d.turno.tipoDiferencia === "sobrante" ? "Sobrante" : "Faltante";
+    const diferencia = nombreDiferencia(d.turno.tipoDiferencia);
     textos.append(
       crear("strong", "", `${fechaCorta(d.turno.fecha)} · ${d.turno.estacion}`),
       crear("small", "", d.ot.length

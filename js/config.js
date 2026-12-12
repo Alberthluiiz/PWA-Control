@@ -24,7 +24,10 @@
 //   1.8.1: etapa 2: Inicio del auxiliar más claro (A favor / En contra,
 //   barra de permitidos, accesos rápidos) y Turnos con el formulario en una
 //   hoja e historial agrupado por día. Mismas reglas y fórmulas.
-export const VERSION_APP = "1.8.1";
+//   1.8.2: tercera opción "Otros" junto a Faltante y Sobrante (turno, OT y
+//   corrección del coordinador). Se descuenta como un faltante; en el
+//   turno el monto es opcional. Necesita la migración 011.
+export const VERSION_APP = "1.8.2";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

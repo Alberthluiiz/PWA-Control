@@ -10,7 +10,7 @@
    {
      id, numero: "OT-123456", fecha: "2026-11-14",
      turnoId: id del turno (o null), estacion: "Recreo",
-     tipo: "cashtoday", tipoDiferencia: "faltante" | "sobrante",
+     tipo: "cashtoday", tipoDiferencia: "faltante" | "sobrante" | "otros",
      montoCentavos: 5, motivo: "Error de depósito CashToday...",
      nombreOR: nombre del OR que entregó la OT (desde el 11/12/2026;
                las OT anteriores pueden no tenerlo),
@@ -87,7 +87,7 @@ export async function validarOT(campos, idEditando = null) {
   if (!campos.fecha) return "Elige la fecha de la OT.";
   if (campos.fecha > fechaDeHoy()) return "La fecha no puede ser futura.";
   if (!TIPOS_OT[campos.tipo]) return "Elige el tipo de incidencia.";
-  if (!campos.tipoDiferencia) return "Indica si fue faltante o sobrante.";
+  if (!campos.tipoDiferencia) return "Indica si fue faltante, sobrante u otros.";
   if (!campos.montoCentavos) return "Escribe el monto de la OT (ej: 0,45).";
   const nombreOR = String(campos.nombreOR || "").trim();
   if (nombreOR.length < 2) return "Escribe el nombre del OR que te dio la OT.";

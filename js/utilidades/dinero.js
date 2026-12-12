@@ -29,6 +29,12 @@ export function centavosATexto(centavos) {
   return (centavos / 100).toFixed(2).replace(".", ",");
 }
 
+// Nombre visible del tipo de diferencia de un descuadre (1.8.2).
+//   "otros" = no es faltante ni sobrante. Para los descuentos cuenta
+//   igual que un faltante (decisión del usuario, 12/12/2026).
+export const NOMBRES_DIFERENCIA = { faltante: "Faltante", sobrante: "Sobrante", otros: "Otros" };
+export const nombreDiferencia = (tipo) => NOMBRES_DIFERENCIA[tipo] || "Faltante";
+
 // Buscar un monto CON SIGNO dentro de un texto libre (las observaciones
 // viejas): "-20,20 Error operativo" → { tipo: "faltante", centavos: 2020 }
 //   El signo es obligatorio para no confundir otros números.

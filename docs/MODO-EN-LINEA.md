@@ -132,6 +132,14 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
     - Tocar una fila abre las acciones: Editar, Ver OT, Ver comprobante y Eliminar.
     - Los filtros muestran cuántos turnos hay en cada uno.
     - Si cierras la hoja con un turno nuevo a medio llenar, se conserva lo escrito.
+- **Versión 1.8.2** (pedido del usuario): tercera opción **«Otros»** junto a Faltante y Sobrante,
+  en el turno, en la OT y en la corrección del coordinador.
+  - **Descuento:** se descuenta igual que un faltante (decisión del usuario).
+  - **Monto:** en el turno es opcional; en la OT sigue siendo obligatorio.
+  - **Porcentaje:** cuenta como descuadre, como siempre.
+  - **Requisito:** necesita la migración `20261212000011_diferencia_otros.sql`. Esa migración
+    agrega el valor `otros`, permite el turno «otros» sin monto y arregla el texto del aviso al
+    coordinador. No toca datos.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

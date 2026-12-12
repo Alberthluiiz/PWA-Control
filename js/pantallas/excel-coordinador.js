@@ -17,6 +17,7 @@ import { descargarArchivo } from "../utilidades/descargar.js";
 import { fechaDeHoy, formatearFecha } from "../utilidades/fechas.js";
 import { ESTADOS_OT, TIPOS_OT } from "../servicios/ot.js";
 import { META_EFICIENCIA } from "../config.js";
+import { nombreDiferencia } from "../utilidades/dinero.js";
 
 /* ---------- 1. Celdas ---------- */
 function textoXML(valor) {
@@ -153,7 +154,7 @@ export function exportarCumplimiento({ filas, ots, estadoDe, anio, mes, nombreMe
         [ot.number, E.centrado],
         [formatearFecha(ot.ot_date), E.centrado],
         [TIPOS_OT[ot.incident_type] || ot.incident_type, E.texto],
-        [ot.difference_type === "sobrante" ? "Sobrante" : "Faltante", E.centrado],
+        [nombreDiferencia(ot.difference_type), E.centrado],
         [ot.amount_cents / 100, E.dinero],
         [ESTADOS_OT[estado].texto, estado === "valida" ? E.verde : estado === "no-valida" ? E.rojo : E.centrado],
         [ot.corrected ? "Sí" : "", E.centrado],

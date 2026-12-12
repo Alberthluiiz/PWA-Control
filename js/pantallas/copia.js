@@ -101,7 +101,7 @@ function limpiarTurno(turno) {
   };
   if (turno.comprobante === true) limpio.comprobante = true;
   if (turno.resultado === "no-cuadrada") {
-    if (turno.tipoDiferencia === "faltante" || turno.tipoDiferencia === "sobrante") limpio.tipoDiferencia = turno.tipoDiferencia;
+    if (["faltante", "sobrante", "otros"].includes(turno.tipoDiferencia)) limpio.tipoDiferencia = turno.tipoDiferencia;
     if (esCentavos(turno.montoCentavos)) limpio.montoCentavos = turno.montoCentavos;
     if (turno.montoRevisar === true) limpio.montoRevisar = true;
   }
@@ -132,7 +132,7 @@ function limpiarOT(ot) {
     turnoId: esId(ot.turnoId) ? ot.turnoId : null,
     estacion: esTexto(ot.estacion, 100) ? ot.estacion : "",
     tipo: TIPOS_OT[ot.tipo] ? ot.tipo : "otro",
-    tipoDiferencia: ot.tipoDiferencia === "sobrante" ? "sobrante" : "faltante",
+    tipoDiferencia: ["sobrante", "otros"].includes(ot.tipoDiferencia) ? ot.tipoDiferencia : "faltante",
     montoCentavos: ot.montoCentavos,
     motivo: esTexto(ot.motivo, 300) ? ot.motivo : "",
     nombreOR: esTexto(ot.nombreOR, 80) ? ot.nombreOR : "",
