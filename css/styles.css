@@ -4000,3 +4000,286 @@ button.grafica-fila:focus-visible {
 .hoja-turno .campo {
   margin-bottom: 0; /* el formulario ya separa sus campos */
 }
+
+/* =========================================================
+   27. REDISEÑO 1.8.3: OT Y DESCUENTOS DEL AUXILIAR
+   ========================================================= */
+
+/* Pestañas de estado dentro de la tarjeta de OT (sin el margen de afuera) */
+.tarjeta > .ot-pestanas {
+  margin: 0 0 1rem;
+}
+
+/* Título de la lista + "Ver todas" */
+.lista-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.lista-cabeza .boton-texto {
+  padding: 0.25rem 0;
+}
+
+/* Lista de OT agrupada por día: filas compactas */
+.lista-ot-dias {
+  gap: 0.4rem;
+}
+.item-ot.fila-ot {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-left-width: 3px;
+}
+.fila-ot-info {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.fila-ot-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+.fila-ot-cabeza .etiqueta {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.7rem;
+}
+.fila-ot-info small {
+  overflow-wrap: anywhere;
+}
+/* El motivo en UNA línea (completo en el detalle de la OT) */
+.fila-ot-motivo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+.fila-ot-monto {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+/* Descuentos: grupos plegables con su color, cuántos y cuánto */
+.grupos-desc {
+  display: grid;
+  gap: 0.6rem;
+}
+.grupo-desc {
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--texto-suave);
+  border-radius: 0.75rem;
+  background: var(--fondo-1);
+  padding: 0 0.75rem;
+}
+.grupo-desc-rojo { border-left-color: var(--rojo); }
+.grupo-desc-amarillo { border-left-color: var(--amarillo); }
+.grupo-desc-verde { border-left-color: var(--verde); }
+.grupo-desc > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+.grupo-desc > summary::-webkit-details-marker {
+  display: none;
+}
+/* Flecha al final de la fila; gira al abrir el grupo */
+.grupo-desc > summary::after {
+  content: "›";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1em;
+  text-align: center;
+  color: var(--texto-suave);
+  transition: transform 0.2s ease;
+}
+.grupo-desc[open] > summary::after {
+  transform: rotate(90deg);
+}
+.grupo-desc-titulo {
+  flex: 1;
+}
+.grupo-desc-cuenta {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.grupo-desc-rojo .grupo-desc-cuenta { color: var(--rojo); }
+.grupo-desc-amarillo .grupo-desc-cuenta { color: var(--amarillo); }
+.grupo-desc-verde .grupo-desc-cuenta { color: var(--verde); }
+.grupo-desc-ayuda {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+.grupo-desc .lista-detalle {
+  margin: 0 0 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grupo-desc > summary::after { transition: none; }
+}
+
+/* =========================================================
+   28. REDISEÑO 1.8.4: PANEL DEL COORDINADOR Y COMPUTADORA
+   ========================================================= */
+
+/* "Agrupar por auxiliar": casilla debajo del selector de auxiliar */
+.coord-agrupar {
+  margin: 0.75rem 0 0;
+}
+/* Título de cada auxiliar cuando la lista está agrupada */
+.coord-grupo {
+  margin-top: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  color: var(--texto);
+}
+.coord-grupo small {
+  color: var(--texto-suave);
+}
+/* La OT abierta, marcada en la lista (vista doble de computadora) */
+.item-ot.item-ot-abierta {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 1px var(--primario);
+}
+/* "Elige una OT" (solo en computadora, a la derecha) */
+.coord-elige {
+  display: grid;
+  gap: 0.35rem;
+  place-content: center;
+  min-height: 16rem;
+  text-align: center;
+  color: var(--texto-suave);
+}
+.coord-elige strong {
+  color: var(--texto);
+}
+.coord-elige p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- Computadora (≥ 900 px) ----------
+   - La barra de abajo pasa a ser un MENÚ LATERAL fijo a la izquierda.
+   - El contenido se ensancha: 46rem para el auxiliar, 72rem para el
+     coordinador (que tiene la vista doble y tablas a dos columnas).
+   En el celular no cambia nada: todo está dentro de este @media. */
+@media (min-width: 56.25rem) {
+  body {
+    padding-bottom: 0;
+    padding-left: 15rem;
+  }
+  .nav-inferior,
+  .nav-coordinador {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    width: 15rem;
+    max-width: none;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 1.25rem 0.75rem 1.5rem;
+    border: none;
+    border-right: 1px solid var(--borde);
+    border-radius: 0;
+  }
+  /* Nombre de la app arriba del menú */
+  .nav-inferior::before {
+    content: "Control de Cuadres";
+    padding: 0.4rem 0.9rem 1.25rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--texto);
+  }
+  .nav-inferior a,
+  .nav-inferior button {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.92rem;
+    text-align: left;
+  }
+  .nav-inferior a:hover,
+  .nav-inferior button:hover {
+    background: color-mix(in srgb, var(--texto) 6%, transparent);
+  }
+  .nav-inferior .activo {
+    background: color-mix(in srgb, var(--primario) 16%, transparent);
+  }
+  .nav-texto {
+    font-size: 0.92rem;
+    letter-spacing: 0;
+  }
+  /* El numerito, a la derecha de la fila (no encima del ícono) */
+  .nav-contador {
+    position: static;
+    margin-left: auto;
+  }
+  /* Perfil al fondo del menú */
+  #nav-perfil,
+  #nav-perfil-cv {
+    margin-top: auto;
+  }
+
+  .encabezado,
+  main,
+  .pie {
+    max-width: 46rem;
+  }
+  .pie {
+    padding-bottom: 1.5rem;
+  }
+  .mensaje-breve {
+    bottom: 1.5rem;
+    left: calc(50% + 7.5rem); /* centrado en el contenido, no en la ventana */
+  }
+  .rol-coordinador .encabezado,
+  .rol-coordinador main,
+  .rol-coordinador .pie {
+    max-width: 72rem;
+  }
+
+  /* Revisión de OT: lista a la izquierda, OT a la derecha */
+  [data-vista="coord"].coord-doble {
+    display: grid;
+    grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.25rem;
+  }
+  [data-vista="coord"].coord-doble > #coord-bandeja {
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  [data-vista="coord"].coord-doble .enlace-volver {
+    visibility: hidden; /* la lista ya está al lado */
+  }
+  .coord-elige {
+    margin-top: 1rem;
+  }
+
+  /* Cumplimiento, Auxiliares y Mejorar: listas a dos columnas */
+  #cumpl-lista,
+  #aux-lista,
+  #mejorar-lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+}

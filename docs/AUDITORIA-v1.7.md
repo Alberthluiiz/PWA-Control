@@ -295,3 +295,31 @@ Profesional, sobria y "de operación". La pantalla debe responder primero **¿c�
 - **Nombres:** un solo ayudante, `nombreDiferencia()` en `utilidades/dinero.js`, da el nombre de cada tipo en todas las pantallas y en los Excel.
 - **Descuentos:** «Otros» sin monto aparece como "Otros · sin monto" y no cuenta como "falta el monto".
 - **Etapas:** la etapa 3 (OT y Descuentos) pasa a ser la versión 1.8.3.
+
+### Etapa 3 · v1.8.3 (12/12/2026) · hecha, sin publicar
+
+**OT del auxiliar:**
+- las 3 cajitas de resumen y los 4 filtros se unen en 3 pestañas con número y monto, que son también el filtro;
+- la lista va agrupada por día, con filas compactas y "Ver más" de 20 en 20;
+- el motivo ocupa una línea en la lista y se ve completo en el detalle.
+
+**Descuentos:** los descuadres van en grupos plegables (A descontar, En revisión, Falta el monto y No se descuentan). El cálculo es el mismo.
+
+**Código:** la agrupación por día está en un solo ayudante (`pintarPorDia` en `utilidades/dom.js`) que usan Turnos y OT.
+
+### Etapas 4 y 5 · v1.8.4 (12/12/2026) · hechas, sin publicar
+
+**Bandeja del coordinador:**
+- "Ver más" de 20 en 20;
+- casilla "Agrupar por auxiliar", que se recuerda en cada equipo;
+- en "Por revisar" va primero quien tiene la OT que más espera.
+
+**En computadora (≥ 900 px).** Todo es CSS dentro de `@media (min-width: 56.25rem)`, así que el celular no cambia.
+- **Menú lateral:** la barra de abajo pasa a ser un menú a la izquierda.
+- **Ancho del contenido:** 46rem para el auxiliar y 72rem para el coordinador.
+- **Revisión:** la lista va a la izquierda y la OT abierta a la derecha, marcada en la lista. Sin OT elegida aparece "Elige una OT".
+- **Cumplimiento, Auxiliares y Mejorar:** se muestran a dos columnas.
+
+**Avisos:** agrupados por día, con la hora en cada uno. No se agregó "Marcar todo como leído", porque abrir la ventana ya los marca todos como leídos.
+
+**Inicio de sesión y Perfil:** sin cambios. Ya se rediseñaron en la 1.7.0, y la revisión a 320–430 px no encontró problemas.

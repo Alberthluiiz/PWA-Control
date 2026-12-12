@@ -41,6 +41,16 @@ let filtro = "pendiente";
 let auxiliarElegido = "";
 let otAbierta = null; // la fila de Supabase que se está revisando
 
+// 1.8.4: la bandeja muestra de 20 en 20 ("Ver más") y se puede agrupar
+// por auxiliar. En computadora (≥ 900 px) la lista queda a la izquierda
+// y la OT elegida a la derecha (coord-doble).
+const POR_PAGINA = 20;
+let limiteBandeja = POR_PAGINA;
+const CLAVE_AGRUPAR = "pwa-control-coord-agrupar";
+let agrupar = localStorage.getItem(CLAVE_AGRUPAR) === "1";
+let otEnPantalla = ""; // id de la OT abierta (para marcarla en la lista)
+const pantallaGrande = window.matchMedia("(min-width: 56.25rem)");
+
 const nombreAuxiliar = (id) => bandeja?.perfiles.find((p) => p.id === id)?.full_name || "Auxiliar";
 const nombreEstacion = (codigo) => bandeja?.estaciones.find((e) => e.code === codigo)?.name || codigo;
 const estadoApp = (ot) => ESTADO_OT[ot.status] || "pendiente";
@@ -97,6 +107,10 @@ function itemOT(ot) {
   const li = document.createElement("li");
   const enlace = crear("a", `item-ot item-ot-${ESTADOS_OT[estado].clase}`);
   enlace.href = `#coord/${encodeURIComponent(ot.id)}`;
+  if (ot.id === otEnPantalla) {
+    enlace.classList.add("item-ot-abierta");
+    enlace.setAttribute("aria-current", "true");
+  }
   const turno = turnoDeOT(ot);
 
   const cabeza = crear("div", "ot-cabeza");
@@ -168,7 +182,40 @@ function pintarBandeja() {
     );
     return;
   }
-  visibles.forEach((ot) => lista.appendChild(itemOT(ot)));
+  // Agrupada: cada auxiliar junto (en el orden en que aparece el primero
+  // de sus OT, así para "Por revisar" va primero quien más espera)
+  let enOrden = visibles;
+  if (agrupar && !auxiliarElegido) {
+    const grupos = new Map();
+    for (const ot of visibles) {
+      if (!grupos.has(ot.auxiliary_id)) grupos.set(ot.auxiliary_id, []);
+      grupos.get(ot.auxiliary_id).push(ot);
+    }
+    enOrden = [...grupos.values()].flat();
+  }
+  let grupoActual = null;
+  enOrden.slice(0, limiteBandeja).forEach((ot) => {
+    if (agrupar && !auxiliarElegido && ot.auxiliary_id !== grupoActual) {
+      grupoActual = ot.auxiliary_id;
+      const suyas = visibles.filter((o) => o.auxiliary_id === grupoActual);
+      const titulo = crear("li", "historial-dia coord-grupo");
+      titulo.append(
+        crear("span", "", nombreAuxiliar(grupoActual)),
+        crear("small", "", `${suyas.length} OT · ${formatoDinero(suyas.reduce((suma, o) => suma + o.amount_cents, 0))}`),
+      );
+      lista.appendChild(titulo);
+    }
+    lista.appendChild(itemOT(ot));
+  });
+  const faltan = enOrden.length - limiteBandeja;
+  if (faltan > 0) {
+    const li = crear("li", "historial-mas");
+    const boton = crear("button", "boton-secundario boton-ancho", `Ver ${Math.min(faltan, POR_PAGINA)} más (quedan ${faltan})`);
+    boton.type = "button";
+    boton.dataset.verMas = "";
+    li.appendChild(boton);
+    lista.appendChild(li);
+  }
   if (bandeja.revisadasLimitadas && filtro !== "pendiente") {
     lista.appendChild(
       crear("li", "historial-vacio", `Se muestran las ${LIMITE_REVISADAS} OT revisadas más recientes. Las anteriores están en el Excel del tablero de cumplimiento.`),
@@ -184,12 +231,27 @@ function pintarContadorBarra() {
   contador.hidden = n === 0;
 }
 
-$("#coord-buscar").addEventListener("input", () => pintarBandeja());
+$("#coord-buscar").addEventListener("input", () => {
+  limiteBandeja = POR_PAGINA;
+  pintarBandeja();
+});
+$("#coord-lista").addEventListener("click", (evento) => {
+  if (!evento.target.closest("[data-ver-mas]")) return;
+  limiteBandeja += POR_PAGINA;
+  pintarBandeja();
+});
+$("#coord-agrupar").checked = agrupar;
+$("#coord-agrupar").addEventListener("change", (evento) => {
+  agrupar = evento.target.checked;
+  localStorage.setItem(CLAVE_AGRUPAR, agrupar ? "1" : "0");
+  pintarBandeja();
+});
 
 // "Ver OT" desde Mis auxiliares: la bandeja de ese auxiliar, todas
 document.addEventListener("ver-ot-de", (evento) => {
   auxiliarElegido = evento.detail;
   filtro = "todas";
+  limiteBandeja = POR_PAGINA;
   $("#coord-buscar").value = "";
   ir("#coord");
 });
@@ -198,10 +260,12 @@ $("#coord-bandeja").addEventListener("click", (evento) => {
   const boton = evento.target.closest(".filtro");
   if (!boton) return;
   filtro = boton.dataset.filtro;
+  limiteBandeja = POR_PAGINA;
   pintarBandeja();
 });
 $("#coord-auxiliar").addEventListener("change", (evento) => {
   auxiliarElegido = evento.target.value;
+  limiteBandeja = POR_PAGINA;
   pintarBandeja();
 });
 $("#coord-actualizar").addEventListener("click", async (evento) => {
@@ -596,11 +660,17 @@ async function mostrar([id]) {
   const esCumplimiento = id === "cumplimiento";
   const esAuxiliares = id === "auxiliares";
   const esMejorar = id === "mejorar";
-  $("#coord-bandeja").hidden = Boolean(id);
+  const esSeccion = esCumplimiento || esAuxiliares || esMejorar;
+  // Computadora: lista a la izquierda y la OT (o "Elige una OT") a la derecha
+  const doble = pantallaGrande.matches && !esSeccion;
+  $('[data-vista="coord"]').classList.toggle("coord-doble", doble);
+  otEnPantalla = id && !esSeccion ? decodeURIComponent(id) : "";
+  $("#coord-bandeja").hidden = Boolean(id) && !doble;
   $("#coord-cumplimiento").hidden = !esCumplimiento;
   $("#coord-auxiliares").hidden = !esAuxiliares;
   $("#coord-mejorar").hidden = !esMejorar;
-  $("#coord-detalle").hidden = !id || esCumplimiento || esAuxiliares || esMejorar;
+  $("#coord-detalle").hidden = !id || esSeccion;
+  $("#coord-elige").hidden = !(doble && !id);
   // Barra de abajo: marcar la sección (el detalle de una OT es de "Revisión")
   const seccion = esCumplimiento ? "cumplimiento" : esAuxiliares ? "auxiliares" : esMejorar ? "mejorar" : "bandeja";
   document.querySelectorAll(".nav-coordinador [data-coord]").forEach((enlace) => {
@@ -619,6 +689,10 @@ async function mostrar([id]) {
     document.querySelector("#titulo-vista").textContent = "Mejorar";
     await pintarMejorar();
   } else if (id) {
+    if (doble) {
+      if (!bandeja) await traerBandeja();
+      pintarBandeja();
+    }
     await pintarDetalle(decodeURIComponent(id));
   } else {
     otAbierta = null;
@@ -628,6 +702,11 @@ async function mostrar([id]) {
 }
 
 registrarVista("coord", "Revisión de OT", mostrar);
+
+// Al pasar de celular a computadora (o al revés) se rearma la bandeja
+pantallaGrande.addEventListener("change", () => {
+  if (location.hash.startsWith("#coord") && usuarioActivo()?.rol !== "av") refrescar();
+});
 
 // Al volver a la app, traer lo nuevo si se está viendo la bandeja
 document.addEventListener("visibilitychange", () => {

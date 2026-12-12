@@ -110,14 +110,39 @@ function filaDetalle(d) {
   return li;
 }
 
+// 1.8.3: los descuadres del mes van en grupos que se pueden plegar.
+// Solo cambia CÓMO se muestran: el cálculo es el mismo (servicios/descuentos.js).
+const GRUPOS = [
+  { titulo: "A descontar", clases: ["descontar"], color: "rojo", abierto: true, suma: "descontar",
+    ayuda: "Faltantes sin OT o con la OT no válida." },
+  { titulo: "En revisión", clases: ["revision"], color: "amarillo", abierto: true, suma: "revision",
+    ayuda: "Esperan que tu coordinador revise la OT." },
+  { titulo: "Falta el monto", clases: ["sin-monto"], color: "amarillo", abierto: true,
+    ayuda: "Edítalos en Turnos para que el cálculo sea exacto." },
+  { titulo: "No se descuentan", clases: ["justificado", "sobrante", "otros-sin-monto"], color: "verde", abierto: false,
+    ayuda: "Cubiertos por una OT válida, sobrantes y «Otros» sin monto." },
+];
+
 function pintarDetalle(r) {
-  const lista = $("#desc-detalle");
-  lista.innerHTML = "";
+  const caja = $("#desc-detalle");
+  caja.innerHTML = "";
   if (r.detalle.length === 0) {
-    lista.appendChild(crear("li", "historial-vacio", "No hay descuadres en este mes. ¡Bien!"));
+    caja.appendChild(crear("p", "historial-vacio", "No hay descuadres en este mes. ¡Bien!"));
     return;
   }
-  r.detalle.forEach((d) => lista.appendChild(filaDetalle(d)));
+  GRUPOS.forEach((grupo) => {
+    const deEste = r.detalle.filter((d) => grupo.clases.includes(d.clase));
+    if (deEste.length === 0) return;
+    const plegable = crear("details", `grupo-desc grupo-desc-${grupo.color}`);
+    plegable.open = grupo.abierto;
+    const resumen = crear("summary");
+    const cuenta = `${deEste.length}${grupo.suma ? ` · ${formatoDinero(deEste.reduce((s, d) => s + d[grupo.suma], 0))}` : ""}`;
+    resumen.append(crear("span", "grupo-desc-titulo", grupo.titulo), crear("span", "grupo-desc-cuenta", cuenta));
+    const lista = crear("ul", "lista-detalle");
+    deEste.forEach((d) => lista.appendChild(filaDetalle(d)));
+    plegable.append(resumen, crear("p", "grupo-desc-ayuda", grupo.ayuda), lista);
+    caja.appendChild(plegable);
+  });
 }
 
 /* ---------- 4. Descuentos ya aplicados en el rol ---------- */

@@ -18,14 +18,14 @@ import {
 import { misOT, otDelTurno, ESTADOS_OT, TIPOS_OT, normalizarNumero, validarOT, crearOT, sugerirNombresOR } from "../servicios/ot.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 import { leerFoto } from "../datos/fotos.js";
-import { fechaDeHoy, formatearFecha, etiquetaDia } from "../utilidades/fechas.js";
+import { fechaDeHoy, formatearFecha } from "../utilidades/fechas.js";
 import { aCentavos, centavosATexto, formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
 import { mismoId } from "../utilidades/ids.js";
 import { esImagenValida } from "../utilidades/seguridad.js";
 import { achicarComprobante } from "../utilidades/imagenes.js";
 import { etiquetaSync } from "./etiqueta-sync.js";
 import { avisar, confirmar, elegirAccion } from "../utilidades/dialogos.js";
-import { $, crear } from "../utilidades/dom.js";
+import { $, crear, pintarPorDia } from "../utilidades/dom.js";
 
 const dialogoTurno = $("#dialogo-turno");
 const form = $("#form-turno");
@@ -419,30 +419,13 @@ function pintarHistorial(turnosMes, todasOT) {
   }
 
   // Agrupados por día (lo más nuevo arriba), y solo los primeros "limite"
-  const ordenados = ordenarRecientes(visibles);
-  const porDia = new Map();
-  for (const t of ordenados) porDia.set(t.fecha, (porDia.get(t.fecha) || 0) + 1);
-  let diaActual = null;
-  ordenados.slice(0, limite).forEach((turno) => {
-    if (turno.fecha !== diaActual) {
-      diaActual = turno.fecha;
-      const n = porDia.get(diaActual);
-      const titulo = crear("li", "historial-dia");
-      titulo.append(crear("span", "", etiquetaDia(diaActual)), crear("small", "", `${formatearFecha(diaActual)} · ${n} turno${n === 1 ? "" : "s"}`));
-      listaHistorial.appendChild(titulo);
-    }
-    listaHistorial.appendChild(filaTurno(turno, todasOT.filter((ot) => mismoId(ot.turnoId, turno.id))));
+  pintarPorDia(listaHistorial, ordenarRecientes(visibles), {
+    fechaDe: (t) => t.fecha,
+    fila: (t) => filaTurno(t, todasOT.filter((ot) => mismoId(ot.turnoId, t.id))),
+    limite,
+    porPagina: POR_PAGINA,
+    unidad: ["turno", "turnos"],
   });
-
-  const faltan = ordenados.length - limite;
-  if (faltan > 0) {
-    const li = crear("li", "historial-mas");
-    const boton = crear("button", "boton-secundario boton-ancho", `Ver ${Math.min(faltan, POR_PAGINA)} más (quedan ${faltan})`);
-    boton.type = "button";
-    boton.dataset.verMas = "";
-    li.appendChild(boton);
-    listaHistorial.appendChild(li);
-  }
 }
 
 // Filtros Todos / Cuadres / Descuadres, con cuántos hay de cada uno

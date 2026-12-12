@@ -22,67 +22,81 @@ import { mismoId } from "../utilidades/ids.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { etiquetaSync, textoSync } from "./etiqueta-sync.js";
 import { confirmar } from "../utilidades/dialogos.js";
-import { $, crear } from "../utilidades/dom.js";
+import { $, crear, pintarPorDia } from "../utilidades/dom.js";
 
 const etiquetaEstado = (ot) => crear("span", `etiqueta etiqueta-${ESTADOS_OT[ot.estado].clase}`, ESTADOS_OT[ot.estado].texto);
 const claseMonto = { pendiente: "amarillo", valida: "verde", "no-valida": "rojo" };
 
 /* =================== 1. LISTA =================== */
+// 1.8.3: las 3 pestañas (Pendientes / Válidas / No válidas) muestran
+// cuántas hay y cuánto suman, y sirven de filtro. Tocar la pestaña
+// elegida otra vez (o "Ver todas") vuelve a mostrar todas.
 let filtro = "todas";
+const POR_PAGINA = 20;
+let limite = POR_PAGINA;
+let mesPintado = "";
 
 $("#filtros-ot").addEventListener("click", (evento) => {
   const boton = evento.target.closest(".filtro");
   if (!boton) return;
-  filtro = boton.dataset.filtro;
+  filtro = filtro === boton.dataset.filtro ? "todas" : boton.dataset.filtro;
+  limite = POR_PAGINA;
+  refrescar();
+});
+$("#ot-ver-todas").addEventListener("click", () => {
+  filtro = "todas";
+  limite = POR_PAGINA;
+  refrescar();
+});
+$("#lista-ot").addEventListener("click", (evento) => {
+  if (!evento.target.closest("[data-ver-mas]")) return;
+  limite += POR_PAGINA;
   refrescar();
 });
 
-function pintarResumen(otMes) {
-  const caja = $("#ot-resumen");
-  caja.innerHTML = "";
-  Object.entries(ESTADOS_OT).forEach(([estado, info]) => {
-    const deEste = otMes.filter((ot) => ot.estado === estado);
-    const suma = deEste.reduce((s, ot) => s + ot.montoCentavos, 0);
-    const tarjeta = crear("div", "resumen-caja");
-    tarjeta.append(
-      crear("span", "", info.texto === "Pendiente" ? "Pendientes" : `${info.texto}s`),
-      crear("strong", claseMonto[estado], deEste.length),
-      crear("span", "", formatoDinero(suma)),
-    );
-    caja.appendChild(tarjeta);
+const PLURAL_ESTADO = { pendiente: "Pendientes", valida: "Válidas", "no-valida": "No válidas" };
+function pintarPestanas(otMes) {
+  document.querySelectorAll("#filtros-ot .filtro").forEach((boton) => {
+    const deEste = otMes.filter((ot) => ot.estado === boton.dataset.filtro);
+    const suma = deEste.reduce((s, ot) => s + (ot.montoCentavos || 0), 0);
+    boton.querySelector("strong").textContent = deEste.length;
+    boton.querySelector("small").textContent = formatoDinero(suma);
+    const elegido = boton.dataset.filtro === filtro;
+    boton.classList.toggle("activo", elegido);
+    boton.setAttribute("aria-pressed", elegido);
   });
+  const cuantas = filtro === "todas" ? otMes.length : otMes.filter((ot) => ot.estado === filtro).length;
+  $("#ot-lista-titulo").textContent = `${filtro === "todas" ? "Todas las OT" : PLURAL_ESTADO[filtro]} · ${cuantas}`;
+  $("#ot-ver-todas").hidden = filtro === "todas";
 }
 
+// Una fila compacta: número y estado; estación, diferencia y OR; monto
 function itemOT(ot) {
   const li = document.createElement("li");
-  const enlace = crear("a", `item-ot item-ot-${ESTADOS_OT[ot.estado].clase}`);
+  const enlace = crear("a", `item-ot fila-ot item-ot-${ESTADOS_OT[ot.estado].clase}`);
   enlace.href = `#ot/${encodeURIComponent(ot.id)}`;
-  const arriba = crear("div", "fila-separada");
-  arriba.append(crear("strong", "", ot.numero), etiquetaEstado(ot));
-  const abajo = crear("div", "fila-separada");
-  const diferencia = nombreDiferencia(ot.tipoDiferencia);
-  abajo.append(
-    crear("small", "", `${formatearFecha(ot.fecha)} · ${ot.estacion || "Sin turno"} · ${diferencia}`),
-    crear("strong", claseMonto[ot.estado], formatoDinero(ot.montoCentavos)),
-  );
+  const info = crear("span", "fila-ot-info");
+  const cabeza = crear("span", "fila-ot-cabeza");
+  cabeza.append(crear("strong", "", ot.numero), etiquetaEstado(ot));
   const envio = etiquetaSync(ot);
-  if (envio) arriba.appendChild(envio);
-  // El OR que la dio, justo debajo del número de la OT
-  enlace.append(arriba, crear("small", "ot-or", `OR: ${ot.nombreOR || "No registrado"}`), crear("p", "", ot.motivo), abajo);
+  if (envio) cabeza.appendChild(envio);
+  info.append(
+    cabeza,
+    crear("small", "", `${ot.estacion || "Sin turno"} · ${nombreDiferencia(ot.tipoDiferencia)} · OR: ${ot.nombreOR || "No registrado"}`),
+  );
+  if (ot.motivo) info.appendChild(crear("span", "fila-ot-motivo", ot.motivo));
+  enlace.append(info, crear("strong", `fila-ot-monto ${claseMonto[ot.estado]}`, formatoDinero(ot.montoCentavos)));
   li.appendChild(enlace);
   return li;
 }
 
 async function mostrarLista() {
   const otMes = ordenarOT((await misOT()).filter((ot) => esDelMes(ot.fecha, mesVisible.anio, mesVisible.mes)));
+  const mes = `${mesVisible.anio}-${mesVisible.mes}`;
+  if (mes !== mesPintado) limite = POR_PAGINA; // otro mes: primera página
+  mesPintado = mes;
   pintarSelectoresMes();
-  pintarResumen(otMes);
-
-  document.querySelectorAll("#filtros-ot .filtro").forEach((boton) => {
-    const elegido = boton.dataset.filtro === filtro;
-    boton.classList.toggle("activo", elegido);
-    boton.setAttribute("aria-pressed", elegido);
-  });
+  pintarPestanas(otMes);
 
   const lista = $("#lista-ot");
   lista.innerHTML = "";
@@ -91,8 +105,9 @@ async function mostrarLista() {
     lista.appendChild(
       crear("li", "historial-vacio", otMes.length === 0 ? `No hay OT registradas en ${textoMes()}.` : "No hay OT con este filtro."),
     );
+    return;
   }
-  visibles.forEach((ot) => lista.appendChild(itemOT(ot)));
+  pintarPorDia(lista, visibles, { fechaDe: (ot) => ot.fecha, fila: itemOT, limite, porPagina: POR_PAGINA, unidad: ["OT", "OT"] });
 }
 
 /* =================== 2. FORMULARIO =================== */

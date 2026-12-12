@@ -140,6 +140,21 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   - **Requisito:** necesita la migración `20261212000011_diferencia_otros.sql`. Esa migración
     agrega el valor `otros`, permite el turno «otros» sin monto y arregla el texto del aviso al
     coordinador. No toca datos.
+- **Versión 1.8.3** (etapa 3):
+  - **OT del auxiliar.** Las 3 pestañas Pendientes / Válidas / No válidas muestran cuántas hay y
+    cuánto suman, y sirven de filtro. Tocar otra vez la elegida, o "Ver todas", vuelve a mostrar
+    todas. La lista va agrupada por día, con filas compactas y "Ver más" de 20 en 20.
+  - **Descuentos.** Los descuadres del mes se separan en grupos plegables: A descontar, En revisión,
+    Falta el monto y No se descuentan. El cálculo no cambió.
+- **Versión 1.8.4** (etapas 4 y 5):
+  - **Bandeja del coordinador.** Tiene "Ver más" de 20 en 20 y la casilla "Agrupar por auxiliar",
+    que se recuerda en cada equipo.
+  - **En computadora (≥ 900 px):**
+    - la barra de abajo pasa a ser un menú lateral;
+    - en Revisión, la lista queda a la izquierda y la OT elegida a la derecha;
+    - Cumplimiento, Auxiliares y Mejorar se muestran a dos columnas.
+  - **Avisos.** Se agrupan por día.
+  - **Inicio de sesión.** Se mantiene como en la 1.7.0, porque ya cumplía lo planeado.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

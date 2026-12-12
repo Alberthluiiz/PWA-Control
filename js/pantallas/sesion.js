@@ -23,6 +23,7 @@ import { ofrecerSubida, hayDatosLocales } from "./subir-local.js";
 import { avisar, confirmar } from "../utilidades/dialogos.js";
 import { pedirContrasenaPersonal } from "./contrasena.js";
 import { $, crear } from "../utilidades/dom.js";
+import { etiquetaDia } from "../utilidades/fechas.js";
 
 const dialogoSesion = $("#dialogo-sesion");
 const formSesion = $("#form-sesion");
@@ -328,7 +329,15 @@ async function pintarAvisos() {
   listaAvisos.innerHTML = "";
   if (!avisos.length) listaAvisos.appendChild(crear("li", "historial-vacio", "Todavía no tienes avisos."));
   const coordinador = esCoordinador(usuarioActivo());
+  // 1.8.4: agrupados por día ("Hoy", "Ayer", "Jue 10 dic"); en cada aviso, la hora
+  const diaDe = (iso) => new Date(iso).toLocaleDateString("en-CA"); // AAAA-MM-DD local
+  const hora = (iso) => new Date(iso).toLocaleTimeString("es-EC", { timeStyle: "short" });
+  let diaActual = null;
   avisos.forEach((a) => {
+    if (a.fecha && diaDe(a.fecha) !== diaActual) {
+      diaActual = diaDe(a.fecha);
+      listaAvisos.appendChild(crear("li", "historial-dia aviso-dia", etiquetaDia(diaActual)));
+    }
     const li = crear("li");
     const boton = crear("button", `aviso-item${a.leido ? "" : " aviso-item-nuevo"}`);
     boton.type = "button";
@@ -342,7 +351,7 @@ async function pintarAvisos() {
       boton.append(crear("span", "aviso-mensaje-titulo", "Mensaje de tu coordinador"));
       if (!coordinador) boton.dataset.ir = "#inicio";
     }
-    boton.append(crear("strong", "", a.mensaje), crear("small", "", `${fechaHora(a.fecha)}${a.actor ? ` · ${a.actor}` : ""}`));
+    boton.append(crear("strong", "", a.mensaje), crear("small", "", `${a.fecha ? hora(a.fecha) : ""}${a.actor ? ` · ${a.actor}` : ""}`));
     li.appendChild(boton);
     listaAvisos.appendChild(li);
   });

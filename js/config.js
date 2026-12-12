@@ -27,7 +27,12 @@
 //   1.8.2: tercera opción "Otros" junto a Faltante y Sobrante (turno, OT y
 //   corrección del coordinador). Se descuenta como un faltante; en el
 //   turno el monto es opcional. Necesita la migración 011.
-export const VERSION_APP = "1.8.2";
+//   1.8.3: etapa 3: OT con pestañas de estado (resumen y filtro a la vez)
+//   y lista por día; Descuentos con los descuadres en grupos plegables.
+//   1.8.4: etapas 4 y 5: bandeja del coordinador con "Ver más" y "Agrupar
+//   por auxiliar"; en computadora (≥ 900 px) menú lateral, lista y OT lado
+//   a lado y listas a dos columnas; avisos agrupados por día.
+export const VERSION_APP = "1.8.4";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido
