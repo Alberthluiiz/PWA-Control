@@ -293,10 +293,13 @@ export async function eliminar(coleccion, id) {
   const registro = lista(coleccion).find((r) => mismoId(r.id, id));
   if (!registro) return;
   if (coleccion === "ot" && registro.estado !== "pendiente") {
-    throw aviso("Tu coordinador ya revisó esta OT: no se puede eliminar.");
+    throw aviso("Tu coordinador ya revisó esta OT: no se puede eliminar sola. Si el turno está mal, elimina el turno.");
   }
-  revisarPermiso(coleccion, registro, true);
   copia[coleccion] = lista(coleccion).filter((r) => r !== registro);
+  // Un turno se puede eliminar aunque su OT ya esté revisada: en el
+  // servidor sus OT se anulan solas (migración 010) y dejan de verse
+  // también en el portal del coordinador. Aquí se quitan de la copia.
+  if (coleccion === "turnos") copia.ot = copia.ot.filter((ot) => !mismoId(ot.turnoId, registro.id));
   guardarCopia();
   await cola.actualizar(TABLA[coleccion], registro.id, registro._version, { state: "anulado", void_reason: MOTIVO_ELIMINAR });
   empujar();
@@ -358,7 +361,8 @@ export function refrescar() {
       cliente.leer("work_orders", `select=*&${deUsuario}&state=eq.activo`),
       cliente.leer("discounts_applied", `select=*&${deUsuario}&state=eq.activo`),
       cliente.leer("audit_log", `select=entity_id,action,new_status,comment,actor_id,created_at&entity=eq.work_order&${deUsuario}&order=id`),
-      cliente.leer("notifications", "select=*&order=created_at.desc&limit=100"),
+      // Con el estado de su OT: los avisos de una OT eliminada no se muestran
+      cliente.leer("notifications", "select=*,work_orders(state)&order=created_at.desc&limit=100"),
     ]);
     if (!copia) return; // se cerró la sesión mientras se leía
     copia.perfil = perfiles[0] || null;
@@ -385,7 +389,9 @@ export function refrescar() {
     // El coordinador solo recibe avisos de OT (pedido del 12/12/2026): los
     // avisos viejos de "descuadre sin OT" ya no se muestran (no se borran).
     const esAuxiliar = copia.perfil?.role === "av";
-    copia.avisos = avisos.filter((f) => esAuxiliar || f.kind !== "descuadre").map(avisoDeServidor);
+    copia.avisos = avisos
+      .filter((f) => (esAuxiliar || f.kind !== "descuadre") && f.work_orders?.state !== "anulado")
+      .map(avisoDeServidor);
     copia.refrescado = ahoraISO();
     guardarCopia();
     avisar("datos-actualizados");

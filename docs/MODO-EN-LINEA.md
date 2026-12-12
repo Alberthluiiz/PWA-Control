@@ -107,6 +107,11 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   - Panel del coordinador rediseñado: pestañas de estado con resumen, ficha de la OT con
     "¿Qué decides?" y paso automático a la siguiente pendiente, "Opciones" por auxiliar
     (hoja de acciones) y "Mejorar" en 3 pasos.
+- **Versión 1.7.1** (migración `20261212000010`): el auxiliar puede **eliminar un turno aunque
+  su OT ya esté revisada** (ej. lo registró mal y el coordinador la validó). Editarlo sigue
+  bloqueado; solo se permite anularlo. Al anular el turno, el servidor anula también sus OT
+  (`shifts_void_work_orders`), así que dejan de verse en el portal del coordinador y en el
+  cumplimiento. Nada se borra: queda todo en la auditoría.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

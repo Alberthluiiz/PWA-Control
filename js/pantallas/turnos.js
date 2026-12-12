@@ -417,6 +417,20 @@ function pintarFiltros() {
   });
 }
 
+// Eliminar un turno elimina también sus OT (aunque tu coordinador ya
+// las haya revisado): se avisa cuáles y que él deja de verlas.
+async function confirmarEliminar(turno) {
+  const susOT = await otDelTurno(turno.id);
+  let detalle = "";
+  if (susOT.length) {
+    const lista = susOT.map((ot) => `${ot.numero} (${ESTADOS_OT[ot.estado]?.texto || ot.estado})`).join(", ");
+    const revisada = susOT.some((ot) => ot.estado !== "pendiente");
+    detalle = `\nTambién se elimina${susOT.length > 1 ? "n sus OT" : " su OT"}: ${lista}.` +
+      (revisada ? "\nTu coordinador ya la revisó: dejará de verla en su portal y su revisión ya no cuenta." : "\nTu coordinador dejará de verla.");
+  }
+  return confirmar(`${turno.estacion} · ${formatearFecha(turno.fecha)}${detalle}`, { titulo: "¿Eliminar este turno?", aceptar: "Eliminar", peligro: true });
+}
+
 // Delegación de eventos: UN solo "click" en la lista para todos los botones
 listaHistorial.addEventListener("click", async (evento) => {
   const boton = evento.target.closest(".editar, .eliminar, .ver-comprobante");
@@ -429,7 +443,7 @@ listaHistorial.addEventListener("click", async (evento) => {
     ir(`#turnos/editar/${encodeURIComponent(turno.id)}`);
   } else if (boton.classList.contains("ver-comprobante")) {
     abrirComprobante(turno);
-  } else if (await confirmar(`${turno.estacion} · ${formatearFecha(turno.fecha)}\nSus OT se conservan, pero quedan sin turno.`, { titulo: "¿Eliminar este turno?", aceptar: "Eliminar", peligro: true })) {
+  } else if (await confirmarEliminar(turno)) {
     await eliminarTurno(turno);
     if (mismoId(turnoEditando, turno.id)) {
       limpiarFormulario();

@@ -108,12 +108,14 @@ export async function guardarTurno(campos, idEditando, foto) {
   return { turno, errorFoto };
 }
 
-// Eliminar un turno: también su foto. Sus OT NO se borran: quedan
-// "sin turno" para no perder el registro de la incidencia.
+// Eliminar un turno: también su foto y SUS OT (aunque el coordinador ya
+// las haya revisado), para que nada quede suelto en el portal del
+// coordinador. En línea las OT las anula el servidor junto con el turno
+// (migración 010) y la copia ya no las tiene; en modo local se borran aquí.
 export async function eliminarTurno(turno) {
   await datos.eliminar("turnos", turno.id);
   const susOT = await datos.listar("ot", { turnoId: turno.id });
-  for (const ot of susOT) await datos.actualizar("ot", ot.id, { turnoId: null });
+  for (const ot of susOT) await datos.eliminar("ot", ot.id);
   if (turno.comprobante) borrarFoto(turno.id).catch(() => {});
 }
 

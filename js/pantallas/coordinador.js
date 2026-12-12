@@ -247,6 +247,13 @@ async function pintarDetalle(id) {
   }
   // Solo OT de mis auxiliares de hoy (uno quitado ya no se ve)
   if (otAbierta && bandeja && !bandeja.perfiles.some((p) => p.id === otAbierta.auxiliary_id)) otAbierta = null;
+  // El auxiliar la eliminó (junto con su turno): ya no hay nada que revisar
+  if (otAbierta && otAbierta.state !== "activo") {
+    otAbierta = null;
+    mostrarMensaje("El auxiliar eliminó esa OT junto con su turno");
+    ir("#coord");
+    return;
+  }
   if (!otAbierta) {
     if (!errorCaja.hidden) return; // sin internet: se ve el mensaje
     ir("#coord");
