@@ -7,26 +7,22 @@
      #coord/<id>   → una OT: datos, turno ligado, historial y revisión
 
      #coord/cumplimiento → cumplimiento del mes por auxiliar (meta 80 %)
+                           (pantallas/cumplimiento-coord.js, desde 1.9.4)
      #coord/mejorar      → quienes están bajo la meta + mensaje (mejorar.js)
      #coord/auxiliares   → mis auxiliares: lista, agregar, contraseña, quitar
                            (pantallas/auxiliares.js)
    ========================================================= */
 import { registrarVista, ir, refrescar } from "./navegacion.js";
-import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnosEntre, otsEntre, turnoDeOT, LIMITE_REVISADAS, ESTADO_OT } from "../datos/supabase/coordinador.js";
-import { cumplimientoMes } from "../servicios/cumplimiento.js";
-import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
-import { META_EFICIENCIA } from "../config.js";
+import { cargarBandeja, leerOT, historialDeOT, revisarOT, turnoDeOT, LIMITE_REVISADAS, ESTADO_OT } from "../datos/supabase/coordinador.js";
 import { ESTADOS_OT, TIPOS_OT } from "../servicios/ot.js";
 import { usuarioActivo } from "../servicios/usuarios.js";
 import { aCentavos, centavosATexto, formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
-import { formatearFecha, diasDesde, mesesCompletos } from "../utilidades/fechas.js";
-import { exportarCumplimiento } from "./excel-coordinador.js";
-import { formatoPorcentaje } from "../servicios/turnos.js";
+import { formatearFecha, diasDesde } from "../utilidades/fechas.js";
 import { confirmar } from "../utilidades/dialogos.js";
 import { mostrarMensaje } from "../utilidades/mensaje-breve.js";
 import { pintarAuxiliares, textoBuscable } from "./auxiliares.js";
-import { graficaCumplimiento } from "./grafica-cumplimiento.js";
-import { imprimirReporte } from "./reporte-coordinador.js";
+import { pintarCumplimiento } from "./cumplimiento-coord.js";
+import { estadoApp, mostrarError } from "./coord-comun.js";
 import { pintarMejorar } from "./mejorar.js";
 import { $, crear } from "../utilidades/dom.js";
 
@@ -54,16 +50,6 @@ const pantallaGrande = window.matchMedia("(min-width: 56.25rem)");
 
 const nombreAuxiliar = (id) => bandeja?.perfiles.find((p) => p.id === id)?.full_name || "Auxiliar";
 const nombreEstacion = (codigo) => bandeja?.estaciones.find((e) => e.code === codigo)?.name || codigo;
-const estadoApp = (ot) => ESTADO_OT[ot.status] || "pendiente";
-
-function mostrarError(caja, error) {
-  caja.textContent = error
-    ? error.tipo === "sin-conexion"
-      ? "Sin conexión. Para revisar OT necesitas internet."
-      : error.message
-    : "";
-  caja.hidden = !error;
-}
 
 /* =================== 1. BANDEJA =================== */
 async function traerBandeja() {
@@ -527,190 +513,6 @@ if ("IntersectionObserver" in window) {
   new MutationObserver(actualizarBarra).observe($("#coord-detalle"), { attributes: true, attributeFilter: ["hidden"] });
 }
 
-/* =================== 3. CUMPLIMIENTO DEL MES =================== */
-let filtroCumplimiento = "todos";
-let vistaCumplimiento = "grafica"; // "grafica" | "lista"
-let turnosDelMes = null; // lo último traído para el tablero
-let filasCumplimiento = []; // todas (sin filtro), para el Excel
-// Cada pedido al servidor lleva un número: si el coordinador cambia de mes
-// varias veces seguidas, solo se pinta la respuesta del ÚLTIMO pedido
-// (una respuesta vieja que llega tarde no pisa el mes que se está viendo).
-let pedidoCumplimiento = 0;
-
-// "2026-12" → desde "2026-12-01" hasta "2027-01-01" (sin incluir)
-function rangoDelMes(anio, mes) {
-  const dos = (n) => String(n).padStart(2, "0");
-  const siguiente = mes === 11 ? [anio + 1, 0] : [anio, mes + 1];
-  return [`${anio}-${dos(mes + 1)}-01`, `${siguiente[0]}-${dos(siguiente[1] + 1)}-01`];
-}
-
-// traer = true: vuelve a pedir OT y turnos al servidor (al entrar o
-// cambiar de mes). Los filtros solo reordenan lo ya traído.
-async function pintarCumplimiento(traer = true) {
-  pintarSelectoresMes();
-  document.querySelectorAll("#cumpl-filtros .filtro").forEach((b) => b.classList.toggle("activo", b.dataset.filtro === filtroCumplimiento));
-  const lista = $("#cumpl-lista");
-  if (traer || !turnosDelMes) {
-    const miPedido = ++pedidoCumplimiento;
-    try {
-      const [nueva, turnosMes] = await Promise.all([
-        cargarBandeja(usuarioActivo().id),
-        turnosEntre(...rangoDelMes(mesVisible.anio, mesVisible.mes)),
-      ]);
-      if (miPedido !== pedidoCumplimiento) return; // ya se pidió otro mes
-      bandeja = nueva;
-      turnosDelMes = turnosMes;
-      mostrarError($("#cumpl-error"), null);
-    } catch (error) {
-      if (miPedido === pedidoCumplimiento) mostrarError($("#cumpl-error"), error);
-      return;
-    }
-  }
-  const turnos = turnosDelMes;
-
-  const filas = bandeja.perfiles.map((p) => {
-    const deEste = turnos.filter((t) => t.auxiliary_id === p.id);
-    const suyos = deEste.map((t) => ({ id: t.id, cuadrado: t.result === "cuadrada" }));
-    const ots = deEste.flatMap((t) =>
-      (t.work_orders || []).filter((ot) => ot.state === "activo").map((ot) => ({ turnoId: t.id, estado: estadoApp(ot) })),
-    );
-    return { perfil: p, r: cumplimientoMes(suyos, ots) };
-  });
-  filasCumplimiento = filas;
-  $("#cumpl-excel").disabled = !filas.length;
-  $("#cumpl-reporte").disabled = !filas.length;
-  document.querySelectorAll("#cumpl-vista [data-vista-cumpl]").forEach((b) => {
-    const activo = b.dataset.vistaCumpl === vistaCumplimiento;
-    b.classList.toggle("activo", activo);
-    b.setAttribute("aria-pressed", String(activo));
-  });
-  const grafica = $("#cumpl-grafica");
-  grafica.hidden = vistaCumplimiento !== "grafica";
-  lista.hidden = vistaCumplimiento !== "lista";
-  grafica.replaceChildren();
-  const grupo = (f) => (f.r.sinRegistros ? "sin-registros" : f.r.cumple ? "cumple" : "no-cumple");
-  const conDatos = filas.filter((f) => !f.r.sinRegistros);
-  $("#cumpl-resumen").textContent = bandeja.perfiles.length
-    ? `${textoMes()}: ${conDatos.filter((f) => f.r.cumple).length} de ${conDatos.length} auxiliares con registros cumplen la meta del ${META_EFICIENCIA} %.` +
-      (filas.length > conDatos.length ? ` ${filas.length - conDatos.length} sin registros.` : "")
-    : "";
-
-  // Los que no cumplen primero (del más bajo al más alto); sin registros al final
-  const orden = { "no-cumple": 0, cumple: 1, "sin-registros": 2 };
-  const busqueda = textoBuscable($("#cumpl-buscar").value.trim());
-  const visibles = filas
-    .filter((f) => filtroCumplimiento === "todos" || grupo(f) === filtroCumplimiento)
-    .filter((f) => !busqueda || textoBuscable(`${f.perfil.full_name} ${f.perfil.username}`).includes(busqueda))
-    .sort((a, b) => orden[grupo(a)] - orden[grupo(b)] || a.r.porcentaje - b.r.porcentaje);
-
-  lista.innerHTML = "";
-  const vacio = !bandeja.perfiles.length
-    ? "Todavía no tienes auxiliares asignados."
-    : !visibles.length
-      ? busqueda ? "Nadie coincide con la búsqueda." : "Nadie en este grupo."
-      : "";
-  if (vacio) {
-    lista.appendChild(crear("li", "historial-vacio", vacio));
-    grafica.appendChild(crear("p", "historial-vacio", vacio));
-    return;
-  }
-  // La gráfica sigue el mismo buscador y filtro que la lista
-  grafica.appendChild(graficaCumplimiento(visibles, { meta: META_EFICIENCIA, interactivo: true }));
-  for (const { perfil, r } of visibles) {
-    const li = document.createElement("li");
-    const boton = crear("button", `cumpl-item cumpl-${grupo({ r })}`);
-    boton.type = "button";
-    boton.dataset.auxiliar = perfil.id;
-    const arriba = crear("div", "fila-separada");
-    const etiqueta = r.sinRegistros
-      ? crear("span", "etiqueta", "Sin registros")
-      : crear("span", `etiqueta ${r.cumple ? "etiqueta-verde" : "etiqueta-roja"}`, r.cumple ? "Cumple" : "No cumple");
-    arriba.append(crear("strong", "", perfil.full_name), etiqueta);
-    boton.appendChild(arriba);
-    if (!r.sinRegistros) {
-      const medio = crear("div", "fila-separada");
-      medio.append(
-        crear("small", "", `${r.total} turnos · ${r.cuadrados} cuadrados · ${r.cubiertos} con OT validada · ${r.enContra} en contra`),
-        crear("strong", `cumpl-porcentaje ${r.cumple ? "verde" : "rojo"}`, formatoPorcentaje(r.porcentaje)),
-      );
-      boton.appendChild(medio);
-      if (r.enEspera) {
-        const texto = !r.cumple && r.cumpliriaConPendientes
-          ? `${r.enEspera} descuadre(s) esperan tu respuesta: si sus OT se validan, llegaría a la meta.`
-          : `${r.enEspera} descuadre(s) esperan tu respuesta.`;
-        boton.appendChild(crear("p", "cumpl-espera", texto));
-      }
-    }
-    li.appendChild(boton);
-    lista.appendChild(li);
-  }
-}
-
-$("#cumpl-buscar").addEventListener("input", () => pintarCumplimiento(false));
-
-$("#cumpl-filtros").addEventListener("click", (evento) => {
-  const boton = evento.target.closest(".filtro");
-  if (!boton) return;
-  filtroCumplimiento = boton.dataset.filtro;
-  pintarCumplimiento(false);
-});
-
-$("#cumpl-vista").addEventListener("click", (evento) => {
-  const boton = evento.target.closest("[data-vista-cumpl]");
-  if (!boton) return;
-  vistaCumplimiento = boton.dataset.vistaCumpl;
-  pintarCumplimiento(false);
-});
-
-// Reporte para imprimir o guardar en PDF: siempre con TODOS sus
-// auxiliares (sin el buscador ni el filtro) del mes que se está viendo
-$("#cumpl-reporte").addEventListener("click", () => {
-  if (!filasCumplimiento.length) return;
-  imprimirReporte({
-    filas: filasCumplimiento,
-    nombreMes: `${mesesCompletos[mesVisible.mes]} ${mesVisible.anio}`,
-    coordinador: usuarioActivo()?.nombre || "",
-    meta: META_EFICIENCIA,
-  });
-});
-
-// Excel del mes que se está viendo (lo ya traído del servidor)
-$("#cumpl-excel").addEventListener("click", async (evento) => {
-  if (!bandeja || !filasCumplimiento.length) return;
-  const boton = evento.currentTarget;
-  const { anio, mes } = mesVisible;
-  const misAuxiliares = new Set(bandeja.perfiles.map((p) => p.id));
-  boton.disabled = true;
-  try {
-    const ots = await otsEntre(...rangoDelMes(anio, mes));
-    exportarCumplimiento({
-      filas: filasCumplimiento,
-      ots: ots.filter((ot) => misAuxiliares.has(ot.auxiliary_id)),
-      estadoDe: estadoApp,
-      anio,
-      mes,
-      nombreMes: `${mesesCompletos[mes]} ${anio}`,
-      coordinador: usuarioActivo()?.nombre || "",
-    });
-    mostrarError($("#cumpl-error"), null);
-  } catch (error) {
-    mostrarError($("#cumpl-error"), error);
-  } finally {
-    boton.disabled = false;
-  }
-});
-
-// Tocar un auxiliar (en la lista o en la gráfica) → su bandeja de OT (todas)
-const abrirOTDe = (evento) => {
-  const boton = evento.target.closest("[data-auxiliar]");
-  if (!boton) return;
-  auxiliarElegido = boton.dataset.auxiliar;
-  filtro = "todas";
-  ir("#coord");
-};
-$("#cumpl-lista").addEventListener("click", abrirOTDe);
-$("#cumpl-grafica").addEventListener("click", abrirOTDe);
-
 /* =================== 4. LA VISTA =================== */
 async function mostrar([id]) {
   const perfil = usuarioActivo();
@@ -742,7 +544,7 @@ async function mostrar([id]) {
   });
   if (esCumplimiento) {
     document.querySelector("#titulo-vista").textContent = "Cumplimiento";
-    await pintarCumplimiento();
+    await pintarCumplimiento(true, (nueva) => (bandeja = nueva));
   } else if (esAuxiliares) {
     document.querySelector("#titulo-vista").textContent = "Auxiliares";
     await pintarAuxiliares();

@@ -97,4 +97,42 @@ Cada etapa es pequeña, se prueba completa y la publicas tú.
 | 1.9.1 | **Seguridad** (hecho): la contraseña podía quedar en la dirección al tocar "Entrar" antes de que cargara la app (ver MODO-EN-LINEA.md). |
 | 1.9.2 | **AV** (hecho): encabezado con saludo, Inicio reorganizado (Necesita atención y Últimos movimientos), historial y avisos con pestañas. |
 | 1.9.3 | **CV** (hecho): filtros rápidos con número en Revisión (las pestañas de estado ya eran los indicadores), barra flotante Validar / No validar en el detalle de OT, último paso en el título del historial (la línea de tiempo ya existía), Auxiliares con filtros rápidos y tarjetas más compactas. El detalle del auxiliar por pestañas queda para después si hace falta. |
-| 1.9.4 | **Código:** separar `coordinador.js` en módulos y ordenar `styles.css` por componentes, sin cambiar el comportamiento. Cierre con informe final (fase 7). |
+| 1.9.4 | **Código** (hecho): `coordinador.js` separado en módulos y el índice de `styles.css` al día, sin cambiar el comportamiento. Cierre con el informe final (sección 7). |
+
+## 7. Informe final del rediseño (fase 7, versión 1.9.4)
+
+### Qué se hizo
+
+| Versión | Resultado |
+|---|---|
+| 1.8.5 | Al cerrar sesión ya no aparece la carátula del modo local ("¿Quién va a registrar?"). |
+| 1.9.0 | **Mi coordinador** en el encabezado del AV (desde `coordinator_auxiliaries`, respetando RLS; "Coordinador pendiente de asignación" si no tiene). Sistema visual "Control · Nocturno" con azul eléctrico, en tema oscuro y claro. |
+| 1.9.1 | **Seguridad:** la contraseña ya no puede quedar en la dirección del navegador al iniciar sesión con internet lento. |
+| 1.9.2 | AV: saludo, "Necesita atención", "Últimos movimientos", avisos con icono por tipo y filtro "Sin leer". |
+| 1.9.3 | CV: filtros rápidos en Revisión y Auxiliares, barra flotante Validar / No validar y último paso en el historial. |
+| 1.9.4 | Código ordenado (abajo). |
+
+En ninguna etapa se cambió la base de datos: **cero migraciones**. No se borró ni reemplazó ningún dato real y no se cambiaron las fórmulas de cumplimiento ni de descuentos. Tampoco se cambió de tecnología: sigue siendo JavaScript sin dependencias.
+
+### Orden del código (1.9.4)
+
+- `js/pantallas/coordinador.js` (de 775 a ~580 líneas): bandeja, revisión de una OT y la vista `#coord`.
+- `js/pantallas/cumplimiento-coord.js` (nuevo): tablero de cumplimiento del mes, con su gráfica, lista, reporte PDF y Excel. Tocar un auxiliar usa el mismo aviso `ver-ot-de` que "Ver sus OT" de Auxiliares.
+- `js/pantallas/coord-comun.js` (nuevo): `estadoApp` y `mostrarError`, que usan los dos.
+- `sw.js`: los dos archivos nuevos entran en la lista del modo sin conexión.
+- `css/styles.css`: **no se reordenó**. Con la misma especificidad gana la regla de más abajo, y las capas 30–32 se ponen encima de las anteriores a propósito. Mover bloques podía cambiar cómo se ve la app sin que se notara en las pruebas. En su lugar, el índice del inicio del archivo quedó al día (secciones 0–32) y dice dónde están los colores reales (sección 30).
+
+### Cómo se probó cada etapa
+
+- Navegador sin ventana contra la app local, con las cuentas de prueba: 18 suites, 340+ comprobaciones.
+- Revisión de diseño de 40 pantallas a 320, 360, 390 y 430 px, en tema oscuro y claro.
+- Después de cada publicación, la prueba de la etapa contra el sitio en vivo.
+- Los números nuevos ("Necesita atención" y los filtros rápidos) se compararon con los datos del servidor.
+
+### Lo que queda pendiente (decisiones tuyas)
+
+1. **Supabase → Authentication:** activar la protección contra contraseñas filtradas y desactivar el registro público.
+2. **Riesgo conocido:** un AV puede eliminar un turno cuya OT quedó "no válida" y así evitar el descuento (hallazgo 3).
+3. **Migraciones opcionales, con tu autorización:** que `is_my_coordinator` mire `valid_to` (hallazgo 2) y agregar `coordinator_auxiliaries` a Realtime (hallazgo 4).
+4. **Detalle del auxiliar por pestañas** (CV): se dejó fuera de la 1.9.3; los filtros rápidos cubren lo principal.
+

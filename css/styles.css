@@ -10,9 +10,20 @@
      22-23  Carátula del modo local e inicio de sesión
      24-25  Ajustes para celulares y panel del coordinador: van AL FINAL
             porque corrigen reglas anteriores.
+     26-28  Rediseños 1.8.1-1.8.4: hoja de registro, OT y descuentos,
+            panel del coordinador y computadora
+     29     Mi coordinador (1.9.0) en el encabezado del auxiliar
+     30     SISTEMA VISUAL 1.9.0 "Control · Nocturno": colores, tarjetas,
+            botones, campos, barra de abajo y animaciones. Es una capa
+            que se pone ENCIMA de todo lo anterior.
+     31     Pantallas del auxiliar 1.9.2 (atención, movimientos, avisos)
+     32     Panel del coordinador 1.9.3 (filtros rápidos, barra de decisión)
    Antes de mover un bloque, comprueba que la app se vea igual: hay
-   bloques que dependen de ir después de otros.
-   Colores: cámbialos SOLO en la sección 1 (variables).
+   bloques que dependen de ir después de otros (1.9.4: por eso no se
+   reordenó el archivo; se mantiene este índice al día).
+   Colores: desde la 1.9.0 los que se ven están en la sección 30
+   (tema oscuro y claro). La sección 1 queda como base: un color nuevo
+   va en las dos.
    ========================================================= */
 
 /* =========================================================

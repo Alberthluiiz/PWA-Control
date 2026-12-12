@@ -10,7 +10,7 @@
 
 // 1. Nombre de la caché. Cambia el número (v1 → v2 → v3...) cada vez
 //    que quieras forzar que todos los celulares borren la copia vieja.
-const VERSION = "v50";
+const VERSION = "v51";
 const CACHE = `cuadres-${VERSION}`;
 
 // 2. Archivos de la app que se guardan apenas se instala.
@@ -37,6 +37,8 @@ const ARCHIVOS = [
   "./js/datos/supabase/tiempo-real.js",
   "./js/main.js",
   "./js/pantallas/coordinador.js",
+  "./js/pantallas/cumplimiento-coord.js",
+  "./js/pantallas/coord-comun.js",
   "./js/pantallas/subir-local.js",
   "./js/pantallas/auxiliares.js",
   "./js/pantallas/grafica-cumplimiento.js",

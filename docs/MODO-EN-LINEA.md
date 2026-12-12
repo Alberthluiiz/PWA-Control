@@ -198,6 +198,11 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
     - barra flotante "✓ Validar / ✕ No validar" mientras "¿Qué decides?" no está en pantalla. Son los mismos botones del formulario (`form="form-revision"`): piden el comentario y la confirmación igual;
     - el título del historial dice el último paso.
   - **Auxiliares:** filtros rápidos "Bajo la meta", "Cumplen", "Sin turnos" y "Contraseña temporal", y tarjetas más compactas.
+- **Versión 1.9.4 (código ordenado).** Sin cambios de comportamiento:
+  - el tablero de cumplimiento pasa de `coordinador.js` a `pantallas/cumplimiento-coord.js`, con lo común en `coord-comun.js`;
+  - `sw.js` incluye los dos archivos nuevos para el modo sin conexión;
+  - el índice de `css/styles.css` está al día.
+  - Informe final del rediseño: `docs/AUDITORIA-v1.9.md`, sección 7.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no
