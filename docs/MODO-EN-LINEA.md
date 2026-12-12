@@ -181,6 +181,17 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
 
   No toca datos ni el servidor. Recomendación: si alguien usó la app con internet muy lento,
   que cambie su contraseña desde Perfil.
+- **Versión 1.9.2 (pantallas del auxiliar).** Sin consultas nuevas al servidor ni cambios de fórmulas:
+  - **Encabezado:** saludo según la hora con el primer nombre ("Buenas tardes, Ana").
+  - **Inicio → "Necesita atención"** (mes que se mira):
+    - descuadres sin monto (lleva a Descuentos);
+    - OT no válidas con su total (lleva a OT);
+    - sin nada pendiente dice "Todo en orden".
+  - **Inicio → "Últimos movimientos":** los 4 turnos más recientes, con resultado y monto (faltante "−", sobrante "+").
+  - **Avisos:**
+    - icono y color por tipo (validada, no válida, corregida, comentario, mensaje, nueva OT, descuadre);
+    - marca "Nuevo";
+    - filtro "Todos / Sin leer".
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

@@ -199,6 +199,12 @@ formSesion.addEventListener("submit", async (evento) => {
 export function mostrarUsuario() {
   const perfil = usuarioActivo();
   pintarAvatar($("#avatar-encabezado"), perfil?.nombre || "", "");
+  // 1.9.2: saludo según la hora con el primer nombre ("Buenos días, Ana")
+  const hora = new Date().getHours();
+  const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+  const saludoEl = $("#encabezado-saludo");
+  saludoEl.textContent = perfil ? `${saludo}, ${perfil.nombre.split(" ")[0]}` : "Área de recaudo";
+  saludoEl.classList.toggle("saludo-activo", Boolean(perfil));
   $("#nombre-encabezado").textContent = perfil ? perfil.nombre.split(" ")[0] : "";
   $("#boton-perfil").setAttribute("aria-label", perfil ? `Perfil de ${perfil.nombre}` : "Perfil");
   const coordinador = esCoordinador(perfil);
@@ -325,6 +331,49 @@ function queEs(op) {
   return `Cambio en ${nombre.toLowerCase()}`;
 }
 
+// 1.9.2: icono y color por tipo de aviso (los "kind" que hay en la base)
+const ICONOS_AVISO = {
+  validada: { clase: "verde", trazo: "m5 12.5 4.5 4.5L19 7.5" },
+  no_validada: { clase: "rojo", trazo: "M7 7l10 10M17 7 7 17" },
+  corregida: { clase: "ambar", trazo: "M4 20h4L19 9l-4-4L4 16v4z" },
+  comentario: { clase: "acento", trazo: "M4 5h16v11H10l-6 4z" },
+  mensaje: { clase: "acento", trazo: "M3 6h18v12H3zM3.5 7l8.5 6 8.5-6" },
+  nueva_ot: { clase: "ambar", trazo: "M7 3h7l4 4v14H7zM10 12h5M10 16h5" },
+  descuadre: { clase: "ambar", trazo: "M12 8v5M12 16.5v.5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" },
+};
+function iconoAviso(tipo) {
+  const icono = ICONOS_AVISO[tipo] || ICONOS_AVISO.comentario;
+  const caja = crear("span", `aviso-icono aviso-icono-${icono.clase}`);
+  caja.setAttribute("aria-hidden", "true");
+  // Trazo fijo de la tabla de arriba (no viene del usuario)
+  caja.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icono.trazo}"/></svg>`;
+  return caja;
+}
+
+// Filtro "Todos / Sin leer" de la ventana de avisos
+let soloSinLeer = false;
+function aplicarFiltroAvisos() {
+  const lista = $("#lista-avisos");
+  let diaVisible = null;
+  for (const li of lista.children) {
+    if (li.classList.contains("aviso-dia")) {
+      diaVisible = li;
+      li.hidden = true; // se muestra si tiene algún aviso visible
+      continue;
+    }
+    const ver = !soloSinLeer || li.dataset.nuevo === "1";
+    li.hidden = !ver;
+    if (ver && diaVisible) diaVisible.hidden = false;
+  }
+  document.querySelectorAll("#avisos-filtro button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.filtroAvisos === "nuevos") === soloSinLeer)));
+}
+$("#avisos-filtro").addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-filtro-avisos]");
+  if (!boton) return;
+  soloSinLeer = boton.dataset.filtroAvisos === "nuevos";
+  aplicarFiltroAvisos();
+});
+
 async function pintarAvisos() {
   const estado = await enLinea.estadoSincronizacion();
   if (!estado) return [];
@@ -371,22 +420,31 @@ async function pintarAvisos() {
       listaAvisos.appendChild(crear("li", "historial-dia aviso-dia", etiquetaDia(diaActual)));
     }
     const li = crear("li");
-    const boton = crear("button", `aviso-item${a.leido ? "" : " aviso-item-nuevo"}`);
+    if (!a.leido) li.dataset.nuevo = "1";
+    const boton = crear("button", `aviso-item aviso-con-icono${a.leido ? "" : " aviso-item-nuevo"}`);
     boton.type = "button";
     // A dónde lleva: el coordinador a su panel; el auxiliar a su OT
     boton.dataset.ir = coordinador
       ? (a.otId ? `#coord/${encodeURIComponent(a.otId)}` : "#coord/cumplimiento")
       : (a.otId ? `#ot/${encodeURIComponent(a.otId)}` : "");
+    const textos = crear("span", "aviso-textos");
     if (a.tipo === "mensaje") {
       // Mensaje escrito por el coordinador: con su título y saltos de línea
       boton.classList.add("aviso-item-mensaje");
-      boton.append(crear("span", "aviso-mensaje-titulo", "Mensaje de tu coordinador"));
+      textos.append(crear("span", "aviso-mensaje-titulo", "Mensaje de tu coordinador"));
       if (!coordinador) boton.dataset.ir = "#inicio";
     }
-    boton.append(crear("strong", "", a.mensaje), crear("small", "", `${a.fecha ? hora(a.fecha) : ""}${a.actor ? ` · ${a.actor}` : ""}`));
+    textos.append(crear("strong", "", a.mensaje), crear("small", "", `${a.fecha ? hora(a.fecha) : ""}${a.actor ? ` · ${a.actor}` : ""}${a.leido ? "" : " · Nuevo"}`));
+    boton.append(iconoAviso(a.tipo), textos);
     li.appendChild(boton);
     listaAvisos.appendChild(li);
   });
+  // Filtro: solo si hay alguno sin leer; al abrir, siempre "Todos"
+  const sinLeer = avisos.filter((a) => !a.leido).length;
+  $("#avisos-filtro").hidden = sinLeer === 0;
+  $("#avisos-filtro-nuevos").textContent = `Sin leer (${sinLeer})`;
+  soloSinLeer = false;
+  aplicarFiltroAvisos();
   return avisos;
 }
 

@@ -40,7 +40,10 @@
 //   1.9.1: SEGURIDAD: con internet lento, tocar "Entrar" antes de que
 //   cargara la app dejaba la contraseña en la dirección. Ahora el botón
 //   espera a la app, el formulario es POST y la dirección se limpia.
-export const VERSION_APP = "1.9.1";
+//   1.9.2: pantallas del auxiliar: saludo en el encabezado, "Necesita
+//   atención" y "Últimos movimientos" en Inicio, avisos con icono por
+//   tipo y filtro "Sin leer" (css §31).
+export const VERSION_APP = "1.9.2";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

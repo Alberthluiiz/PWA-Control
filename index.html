@@ -31,7 +31,8 @@
     <!-- ================= ENCABEZADO ================= -->
     <header class="encabezado">
       <div class="encabezado-textos">
-        <p>Área de recaudo</p>
+        <!-- En línea, con sesión: "Buenos días, Ana" (1.9.2, pantallas/sesion.js) -->
+        <p id="encabezado-saludo">Área de recaudo</p>
         <!-- El título cambia según la sección (pantallas/navegacion.js) -->
         <h1 id="titulo-vista">Control de Cuadres</h1>
       </div>
@@ -141,6 +142,19 @@
           <a class="boton-secundario boton-enlace" href="#ot/nueva">+ Nueva OT</a>
         </div>
 
+        <!-- 1.9.2: lo que pide una acción del auxiliar en el mes que mira
+             (solo datos que ya existen). Sin nada: "Todo en orden". -->
+        <section class="tarjeta atencion" id="inicio-atencion" aria-labelledby="atencion-titulo">
+          <h2 class="titulo-tarjeta" id="atencion-titulo">Necesita atención</h2>
+          <ul class="atencion-lista" id="atencion-lista"></ul>
+          <p class="atencion-ok" id="atencion-ok" hidden>
+            <span class="atencion-ok-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            </span>
+            <span><strong>Todo en orden</strong><small>No tienes nada pendiente de completar este mes.</small></span>
+          </p>
+        </section>
+
         <!-- OT pendientes (de todos los meses) -->
         <div class="tarjeta tarjeta-aviso" id="inicio-ot">
           <div class="fila-separada">
@@ -152,6 +166,13 @@
         </div>
 
         <!-- Descuentos del mes -->
+        <!-- 1.9.2: los últimos turnos registrados (de cualquier mes) -->
+        <section class="tarjeta" id="inicio-movimientos" aria-labelledby="movimientos-titulo" hidden>
+          <h2 class="titulo-tarjeta" id="movimientos-titulo">Últimos movimientos</h2>
+          <ul class="movimientos" id="movimientos-lista"></ul>
+          <a class="enlace-ver" href="#turnos">Ver historial →</a>
+        </section>
+
         <div class="tarjeta">
           <h2 class="titulo-tarjeta" id="inicio-desc-titulo">Descuentos del mes</h2>
           <p class="monto-etiqueta">Saldo a descontar</p>
@@ -663,7 +684,7 @@
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
-        v<span class="version-app">1.9.1</span> ·
+        v<span class="version-app">1.9.2</span> ·
         <a href="https://github.com/Alberthluiiz/PWA-Control" target="_blank" rel="noopener">GitHub</a>
       </p>
     </footer>
@@ -979,7 +1000,7 @@
         </section>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.9.1</span><br />
+          Versión <span class="version-app">1.9.2</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -1068,7 +1089,7 @@
         </ul>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.9.1</span><br />
+          Versión <span class="version-app">1.9.2</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -1123,6 +1144,11 @@
       </section>
       <section class="avisos-seccion">
         <h3>De tu coordinador</h3>
+        <!-- 1.9.2: filtro rápido (pantallas/sesion.js → aplicarFiltroAvisos) -->
+        <div class="avisos-filtro" id="avisos-filtro" role="group" aria-label="Qué avisos ver" hidden>
+          <button type="button" data-filtro-avisos="todos" aria-pressed="true">Todos</button>
+          <button type="button" data-filtro-avisos="nuevos" id="avisos-filtro-nuevos" aria-pressed="false">Sin leer</button>
+        </div>
         <ul class="lista-avisos" id="lista-avisos"></ul>
       </section>
       <button type="button" class="boton-secundario boton-ancho" id="sincronizar-ahora">Enviar y actualizar ahora</button>

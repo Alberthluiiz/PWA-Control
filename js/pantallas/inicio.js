@@ -9,11 +9,11 @@
    ========================================================= */
 import { registrarVista } from "./navegacion.js";
 import { mesVisible, pintarSelectoresMes, textoMes } from "./estado.js";
-import { turnosDelMes, resumenMes, formatoPorcentaje, ESTACIONES } from "../servicios/turnos.js";
+import { turnosDelMes, misTurnos, ordenarRecientes, resumenMes, formatoPorcentaje, ESTACIONES } from "../servicios/turnos.js";
 import { misOT, ordenarOT } from "../servicios/ot.js";
 import { calcularMes } from "../servicios/descuentos.js";
-import { formatoDinero } from "../utilidades/dinero.js";
-import { fechaCorta, mesesCompletos } from "../utilidades/fechas.js";
+import { formatoDinero, nombreDiferencia } from "../utilidades/dinero.js";
+import { fechaCorta, mesesCompletos, etiquetaDia } from "../utilidades/fechas.js";
 import { META_EFICIENCIA } from "../config.js";
 import { EN_LINEA } from "../datos/modo.js";
 import { resumenConOT } from "../servicios/cumplimiento.js";
@@ -121,6 +121,75 @@ function pintarOT(pendientes) {
   });
 }
 
+/* ---------- 1.9.2: "Necesita atención" ----------
+   Solo lo que el auxiliar puede resolver o debe saber, del mes que mira:
+     - descuadres sin monto (no se pueden calcular): completar en Turnos
+     - OT no válidas: se descuentan (el motivo está en la OT)
+   Las OT pendientes ya tienen su propia tarjeta. Sin nada: "Todo en orden". */
+function pintarAtencion(otDelMes, descuentos, hayTurnos) {
+  const items = [];
+  const noValidas = otDelMes.filter((ot) => ot.estado === "no-valida");
+  if (descuentos.sinMonto) {
+    items.push({
+      clase: "ambar",
+      titulo: `${descuentos.sinMonto} descuadre${descuentos.sinMonto === 1 ? "" : "s"} sin monto`,
+      texto: "Escribe el monto para que se pueda calcular.",
+      ir: "#descuentos",
+    });
+  }
+  if (noValidas.length) {
+    const suma = noValidas.reduce((s, ot) => s + ot.montoCentavos, 0);
+    items.push({
+      clase: "rojo",
+      titulo: `${noValidas.length} OT no válida${noValidas.length === 1 ? "" : "s"} · ${formatoDinero(suma)}`,
+      texto: "Tu coordinador no las validó: mira el motivo.",
+      ir: "#ot",
+    });
+  }
+  const lista = $("#atencion-lista");
+  lista.innerHTML = "";
+  for (const item of items) {
+    const li = crear("li");
+    const enlace = crear("a", `atencion-item atencion-${item.clase}`);
+    enlace.href = item.ir;
+    const textos = crear("span", "atencion-textos");
+    textos.append(crear("strong", "", item.titulo), crear("small", "", item.texto));
+    enlace.append(crear("span", "atencion-punto"), textos, crear("span", "atencion-flecha", "›"));
+    li.appendChild(enlace);
+    lista.appendChild(li);
+  }
+  lista.hidden = items.length === 0;
+  $("#atencion-ok").hidden = items.length > 0;
+  // Mes sin turnos: no hay nada que decir todavía
+  $("#inicio-atencion").hidden = !hayTurnos && items.length === 0;
+}
+
+/* ---------- 1.9.2: "Últimos movimientos" (los 4 turnos más recientes) ---------- */
+function pintarMovimientos(turnos) {
+  const recientes = ordenarRecientes(turnos).slice(0, 4);
+  $("#inicio-movimientos").hidden = recientes.length === 0;
+  const lista = $("#movimientos-lista");
+  lista.innerHTML = "";
+  for (const t of recientes) {
+    const cuadrada = t.resultado === "cuadrada";
+    const li = crear("li", `movimiento ${cuadrada ? "movimiento-ok" : "movimiento-dif"}`);
+    const icono = crear("span", "movimiento-icono", cuadrada ? "✓" : "!");
+    icono.setAttribute("aria-hidden", "true");
+    const textos = crear("span", "movimiento-textos");
+    textos.append(
+      crear("strong", "", t.estacion || "Sin estación"),
+      crear("small", "", `${etiquetaDia(t.fecha)} · ${t.turno === "reserva" ? "Reserva" : "Fijo"}${cuadrada ? "" : ` · ${nombreDiferencia(t.tipoDiferencia)}`}`),
+    );
+    const monto = crear(
+      "span",
+      "movimiento-monto",
+      cuadrada ? "Cuadrada" : t.montoCentavos ? `${t.tipoDiferencia === "sobrante" ? "+" : "−"}${formatoDinero(t.montoCentavos)}` : "Sin monto",
+    );
+    li.append(icono, textos, monto);
+    lista.appendChild(li);
+  }
+}
+
 function pintarDescuentos(d) {
   $("#inicio-desc-titulo").textContent = `Descuentos de ${mesesCompletos[mesVisible.mes].toLowerCase()}`;
   $("#inicio-desc-saldo").textContent = formatoDinero(d.saldo);
@@ -193,6 +262,8 @@ async function mostrar() {
   // Modo en línea: misma fórmula que el tablero del coordinador
   pintarEficiencia(EN_LINEA ? resumenConOT(turnos, todasOT) : resumenMes(turnos));
   pintarOT(pendientes);
+  pintarAtencion(todasOT.filter((ot) => ot.fecha?.startsWith(`${mesVisible.anio}-${String(mesVisible.mes + 1).padStart(2, "0")}`)), descuentos, turnos.length > 0);
+  pintarMovimientos(await misTurnos());
   pintarDescuentos(descuentos);
   mostrarPorEstacion(turnos);
 }

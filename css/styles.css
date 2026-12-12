@@ -4722,3 +4722,229 @@ main > .vista:not([hidden]) {
     transition-duration: 1ms !important;
   }
 }
+
+/* =========================================================
+   31. PANTALLAS DEL AUXILIAR 1.9.2: atención, movimientos y avisos
+   ========================================================= */
+/* "Necesita atención": filas que llevan a donde se resuelve */
+.atencion-lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atencion-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--fondo-1);
+  color: var(--texto);
+  text-decoration: none;
+  transition: border-color var(--rapido), transform var(--rapido) var(--curva);
+}
+.atencion-item:active {
+  transform: scale(0.99);
+}
+@media (hover: hover) {
+  .atencion-item:hover {
+    border-color: var(--primario);
+  }
+}
+.atencion-punto {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent);
+}
+.atencion-rojo .atencion-punto {
+  color: var(--rojo);
+}
+.atencion-ambar .atencion-punto {
+  color: var(--amarillo);
+}
+.atencion-textos {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+.atencion-textos strong {
+  font-size: 0.95rem;
+}
+.atencion-textos small,
+.atencion-ok small {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+.atencion-flecha {
+  color: var(--texto-suave);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.atencion-ok {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0;
+}
+.atencion-ok > span:last-child {
+  display: grid;
+  gap: 0.1rem;
+}
+.atencion-ok-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--verde) 14%, transparent);
+  color: var(--verde);
+}
+.atencion-ok-icono svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+/* "Últimos movimientos": línea de tiempo compacta */
+.movimientos {
+  display: grid;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.movimiento {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--borde);
+}
+.movimiento:last-child {
+  border-bottom: 0;
+}
+.movimiento-icono {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.movimiento-ok .movimiento-icono {
+  background: color-mix(in srgb, var(--verde) 14%, transparent);
+  color: var(--verde);
+}
+.movimiento-dif .movimiento-icono {
+  background: color-mix(in srgb, var(--naranja) 16%, transparent);
+  color: var(--naranja-texto);
+}
+.movimiento-textos {
+  display: grid;
+  min-width: 0;
+}
+.movimiento-textos strong {
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.movimiento-textos small {
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+.movimiento-monto {
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.movimiento-ok .movimiento-monto {
+  color: var(--verde);
+}
+.movimiento-dif .movimiento-monto {
+  color: var(--naranja-texto);
+}
+
+/* Avisos: icono por tipo, filtro "Todos / Sin leer" */
+.avisos-filtro {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin: 0 0 0.6rem;
+  padding: 0.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-1);
+}
+.avisos-filtro button {
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--rapido), color var(--rapido);
+}
+.avisos-filtro button[aria-pressed="true"] {
+  background: var(--primario);
+  color: #fff;
+}
+.aviso-item.aviso-con-icono {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.7rem;
+}
+.aviso-textos {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+.aviso-icono {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+}
+.aviso-icono svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.aviso-icono-verde {
+  background: color-mix(in srgb, var(--verde) 15%, transparent);
+  color: var(--verde);
+}
+.aviso-icono-rojo {
+  background: color-mix(in srgb, var(--rojo) 15%, transparent);
+  color: var(--rojo);
+}
+.aviso-icono-ambar {
+  background: color-mix(in srgb, var(--amarillo) 16%, transparent);
+  color: var(--amarillo);
+}
+.aviso-icono-acento {
+  background: var(--acento-suave);
+  color: var(--primario-texto);
+}
+/* Sin leer: además de la barra, un fondo apenas teñido */
+.aviso-item-nuevo {
+  background: linear-gradient(90deg, var(--acento-suave), transparent 60%), var(--fondo-1);
+}
+/* Saludo del encabezado ("Buenas tardes, Ana"): texto normal, no la
+   marca en mayúsculas */
+.encabezado p.saludo-activo {
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
