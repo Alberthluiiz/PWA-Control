@@ -6,7 +6,7 @@
     <title>Control de Cuadres de Caja</title>
     <!-- ===== PWA: instalar la app en el celular ===== -->
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#070b16" />
     <link rel="icon" href="icons/icon-192.png" type="image/png" />
     <!-- iPhone: icono y modo app (Safari no lee todo del manifest) -->
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -63,6 +63,15 @@
           <span class="avatar" id="avatar-encabezado" aria-hidden="true"></span>
           <span class="perfil-nombre" id="nombre-encabezado"></span>
         </button>
+      </div>
+      <!-- Solo auxiliar en línea (1.9.0): su coordinador vigente, leído de
+           Supabase (coordinator_auxiliaries). Ver pantallas/sesion.js -->
+      <div class="mi-coordinador" id="mi-coordinador" hidden>
+        <span class="avatar mi-coordinador-avatar" id="mi-coordinador-avatar" aria-hidden="true"></span>
+        <span class="mi-coordinador-textos">
+          <small>Mi coordinador</small>
+          <strong id="mi-coordinador-nombre"></strong>
+        </span>
       </div>
     </header>
 
@@ -654,7 +663,7 @@
       </p>
       <p>
         © <span id="anio-actual">2026</span> Luis Alberto Guillén Yaucan ·
-        v<span class="version-app">1.8.5</span> ·
+        v<span class="version-app">1.9.0</span> ·
         <a href="https://github.com/Alberthluiiz/PWA-Control" target="_blank" rel="noopener">GitHub</a>
       </p>
     </footer>
@@ -970,7 +979,7 @@
         </section>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.8.5</span><br />
+          Versión <span class="version-app">1.9.0</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>
@@ -1055,7 +1064,7 @@
         </ul>
 
         <p class="caratula-creditos">
-          Versión <span class="version-app">1.8.5</span><br />
+          Versión <span class="version-app">1.9.0</span><br />
           Desarrollado por <strong>Luis Alberto Guillén Yaucan</strong>
         </p>
       </div>

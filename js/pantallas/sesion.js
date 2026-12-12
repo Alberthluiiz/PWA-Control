@@ -191,11 +191,28 @@ export function mostrarUsuario() {
   botonAvisos.hidden = !perfil; // auxiliar: respuestas a sus OT · coordinador: turnos y OT nuevas
   // El coordinador tiene su propio panel: sin la barra de abajo del auxiliar
   document.body.classList.toggle("rol-coordinador", Boolean(coordinador));
+  pintarCoordinador();
   if (coordinador && !location.hash.startsWith("#coord")) history.replaceState(null, "", "#coord");
   pintarEstado();
   document.dispatchEvent(new Event("cambio-usuario"));
   return refrescar();
 }
+
+// "Mi coordinador" (1.9.0): solo el auxiliar, y solo su coordinador
+// VIGENTE (adaptador-supabase.js → miCoordinador). Se vuelve a pintar con
+// cada lectura del servidor, así un cambio de asignación se ve solo.
+const cajaCoordinador = $("#mi-coordinador");
+function pintarCoordinador() {
+  const perfil = usuarioActivo();
+  const coordinador = perfil?.rol === "av" ? enLinea.miCoordinador() : undefined;
+  cajaCoordinador.hidden = coordinador === undefined; // undefined: aún no se sabe
+  if (coordinador === undefined) return;
+  const nombre = coordinador?.nombre || "";
+  cajaCoordinador.classList.toggle("mi-coordinador-pendiente", !nombre);
+  $("#mi-coordinador-nombre").textContent = nombre || "Coordinador pendiente de asignación";
+  pintarAvatar($("#mi-coordinador-avatar"), nombre, "");
+}
+document.addEventListener("datos-actualizados", pintarCoordinador);
 
 // Píldora del encabezado: ¿está todo enviado?
 async function pintarEstado() {

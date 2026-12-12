@@ -21,7 +21,7 @@ function aplicarTema(tema) {
   if (tema === "claro") document.documentElement.dataset.tema = "claro";
   else delete document.documentElement.dataset.tema;
   // naranja de la empresa en claro, azul noche en oscuro
-  metaColorTema.content = tema === "claro" ? "#ec6608" : "#0f172a";
+  metaColorTema.content = tema === "claro" ? "#f5f7fb" : "#070b16"; // 1.9.0: barra del celular del color del fondo
 }
 
 aplicarTema(temaActual());

@@ -352,7 +352,7 @@ export function refrescar() {
   refrescando ??= (async () => {
     const enCola = new Set((await cola.operaciones()).map((o) => String(o.registroId)));
     const deUsuario = `auxiliary_id=eq.${usuarioId}`;
-    const [perfiles, estaciones, nombres, turnos, ots, descuentos, auditoria, avisos] = await Promise.all([
+    const [perfiles, estaciones, nombres, turnos, ots, descuentos, auditoria, avisos, asignacion] = await Promise.all([
       // select=*: trae también must_change_password (contraseña temporal, migración 009)
       cliente.leer("profiles", `select=*&id=eq.${usuarioId}`),
       cliente.leer("stations", "select=code,name&active=is.true"),
@@ -363,11 +363,18 @@ export function refrescar() {
       cliente.leer("audit_log", `select=entity_id,action,new_status,comment,actor_id,created_at&entity=eq.work_order&${deUsuario}&order=id`),
       // Con el estado de su OT: los avisos de una OT eliminada no se muestran
       cliente.leer("notifications", "select=*,work_orders(state)&order=created_at.desc&limit=100"),
+      // Su coordinador VIGENTE (1.9.0). La base garantiza uno como máximo
+      // (índice único coordinator_auxiliaries_un_vigente) y RLS solo deja
+      // ver la asignación propia. El nombre sale de "nombres" (RLS:
+      // is_my_coordinator), sin escribir nada a mano en la app.
+      cliente.leer("coordinator_auxiliaries", `select=coordinator_id&${deUsuario}&valid_to=is.null`),
     ]);
     if (!copia) return; // se cerró la sesión mientras se leía
     copia.perfil = perfiles[0] || null;
     copia.estaciones = estaciones;
     copia.nombres = Object.fromEntries(nombres.map((p) => [p.id, p.full_name]));
+    const idCoordinador = asignacion[0]?.coordinator_id || null;
+    copia.coordinador = idCoordinador ? { id: idCoordinador, nombre: copia.nombres[idCoordinador] || "" } : null;
 
     const mezclar = (coleccion, filas, traducir) => {
       const locales = new Map(copia[coleccion].map((r) => [String(r.id), r]));
@@ -415,6 +422,9 @@ export async function marcarAvisosLeidos(ids) {
 
 /* =================== ESTADO PARA LA PANTALLA =================== */
 export const perfil = () => (copia?.perfil ? copiar(copia.perfil) : null);
+// Coordinador vigente del auxiliar: { id, nombre } · null = sin asignar ·
+// undefined = todavía no se leyó del servidor (copia vieja, sin internet)
+export const miCoordinador = () => (copia && "coordinador" in copia ? copiar(copia.coordinador) : undefined);
 
 export async function estadoSincronizacion() {
   if (!cola) return null;

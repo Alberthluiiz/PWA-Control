@@ -160,6 +160,17 @@ Están en el servidor (políticas RLS y triggers), no solo en la pantalla:
   se volviera a entrar con usuario y contraseña. La causa: `copia.js` importa
   `pantallas/usuarios.js`, y sus botones de Perfil, Editar, Cerrar sesión y Eliminar perfil se
   conectaban también en línea. Ahora solo se conectan en el modo local. No toca datos.
+- **Versión 1.9.0** (primera etapa del rediseño; auditoría y plan en [`AUDITORIA-v1.9.md`](AUDITORIA-v1.9.md)):
+  - **Mi coordinador.** El encabezado del auxiliar muestra a su coordinador vigente.
+    - Se lee de `coordinator_auxiliaries` (`valid_to` vacío; la base garantiza uno como máximo) con los permisos RLS que ya existían. **No necesita migración.**
+    - Sin asignación muestra "Coordinador pendiente de asignación".
+    - Se actualiza con cada lectura del servidor y queda en la copia del celular para usarse sin conexión.
+  - **Sistema visual "Control · Nocturno"** (sección 30 de `styles.css`):
+    - fondo azul noche y acento azul eléctrico (contraste AA medido en los dos temas);
+    - tarjetas con borde fino, botones con degradado, campos con anillo de foco;
+    - ventanas con fondo desenfocado y barra de navegación tipo vidrio con la sección activa marcada;
+    - transiciones suaves que se apagan con "reducir movimiento".
+  - Solo cambia la apariencia: los ids, los botones y la lógica son los mismos.
 - **Versión 1.6.0: en línea por defecto.** `FUENTE_DATOS = "supabase"` en `js/config.js`:
   la app instalada (que abre sin `?modo=`) ya muestra el inicio de sesión. Un celular que
   antes eligió `?modo=local` sigue en local hasta abrir `?modo=supabase`. Los datos locales no

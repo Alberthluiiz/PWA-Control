@@ -34,7 +34,10 @@
 //   a lado y listas a dos columnas; avisos agrupados por día.
 //   1.8.5: arreglo: al cerrar sesión en línea ya no aparece la carátula
 //   "¿Quién va a registrar?" del modo local encima del inicio de sesión.
-export const VERSION_APP = "1.8.5";
+//   1.9.0: "Mi coordinador" en el encabezado del auxiliar (de Supabase) y
+//   sistema visual nuevo "Control · Nocturno" con acento azul eléctrico
+//   (css §30). Plan completo en docs/AUDITORIA-v1.9.md.
+export const VERSION_APP = "1.9.0";
 
 // ¿De dónde salen los datos?
 //   "supabase" → en línea, con usuario y contraseña (desde la 1.6.0, pedido

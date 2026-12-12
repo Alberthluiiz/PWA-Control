@@ -4283,3 +4283,442 @@ button.grafica-fila:focus-visible {
     gap: 0.6rem;
   }
 }
+
+/* =========================================================
+   29. MI COORDINADOR (1.9.0): tercera fila del encabezado del auxiliar
+   ========================================================= */
+.encabezado {
+  grid-template-areas:
+    "marca  acciones"
+    "titulo titulo"
+    "coord  coord";
+}
+.mi-coordinador {
+  grid-area: coord;
+  justify-self: start;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--tarjeta);
+}
+.mi-coordinador-avatar {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.72rem;
+}
+.mi-coordinador-textos {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.mi-coordinador-textos small {
+  color: var(--texto-suave);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mi-coordinador-textos strong {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mi-coordinador-pendiente strong {
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+/* =========================================================
+   30. SISTEMA VISUAL 1.9.0 "CONTROL · NOCTURNO"
+   =========================================================
+   Pedido del usuario (12/12/2026): diseño moderno, elegante y futurista,
+   con AZUL ELÉCTRICO como acento. Esta capa va al final a propósito:
+   cambia las variables de color y la APARIENCIA de los componentes
+   comunes, sin tocar ids, clases ni comportamiento. (Ordenar todo el
+   archivo por componentes es la etapa 1.9.3.)
+
+   Contrastes medidos (WCAG AA: 4,5 para texto):
+     blanco sobre --primario #2563eb ............ 5,17 (los dos modos)
+     oscuro: --texto-suave #8b97ad / tarjeta .... 6,18 · --primario-texto 7,63
+     claro:  --texto-suave #5b6478 / blanco ..... 5,93 · --primario-texto 6,70
+   ========================================================= */
+:root {
+  /* Superficies en capas (azul noche) */
+  --fondo-1: #070b16;
+  --tarjeta: #0e1526;
+  --tarjeta-2: #131c31; /* superficie elevada: hojas, menús, filas activas */
+  --borde: #1d2842;
+  --borde-luz: rgb(148 163 184 / 0.16);
+  --texto: #e8edf7;
+  --texto-suave: #8b97ad;
+  /* Acento: azul eléctrico */
+  --primario: #2563eb;
+  --primario-2: #1d4ed8; /* final del degradado de los botones */
+  --primario-texto: #7aa7ff;
+  --primario-oscuro: #1e3a8a;
+  --primario-suave: #93c5fd;
+  --acento-suave: rgb(59 130 246 / 0.16); /* fondos de lo elegido */
+  --acento-brillo: rgb(59 130 246 / 0.55); /* resplandor de botones y foco */
+  --azul-etiqueta: #67e8f9; /* "Fijo": cian, para no confundirse con el acento */
+  /* Profundidad */
+  --sombra: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.7);
+  --sombra-alta: 0 24px 60px -24px rgb(0 0 0 / 0.75);
+  --halo: radial-gradient(60rem 28rem at 50% -14rem, rgb(37 99 235 / 0.2), transparent 70%);
+  /* Forma y movimiento */
+  --radio-s: 0.625rem;
+  --radio-m: 0.875rem;
+  --radio-l: 1.25rem;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapido: 160ms;
+  --medio: 240ms;
+}
+:root[data-tema="claro"] {
+  --fondo-1: #f5f7fb;
+  --tarjeta: #ffffff;
+  --tarjeta-2: #f8fafd;
+  --borde: #e3e8f0;
+  --borde-luz: rgb(15 23 42 / 0.06);
+  --texto: #0f172a;
+  --texto-suave: #5b6478;
+  --primario: #2563eb;
+  --primario-2: #1d4ed8;
+  --primario-texto: #1d4ed8;
+  --primario-oscuro: #1e3a8a;
+  --primario-suave: #93c5fd;
+  --acento-suave: rgb(37 99 235 / 0.1);
+  --acento-brillo: rgb(37 99 235 / 0.35);
+  --azul-etiqueta: #0e7490;
+  --sombra: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -16px rgb(15 23 42 / 0.18);
+  --sombra-alta: 0 24px 60px -28px rgb(15 23 42 / 0.35);
+  --halo: radial-gradient(60rem 28rem at 50% -14rem, rgb(37 99 235 / 0.1), transparent 70%);
+}
+
+/* Fondo con un halo azul muy tenue arriba */
+body {
+  background: var(--halo) no-repeat, var(--fondo-1);
+  background-size: 100% 40rem, auto;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--acento-brillo);
+}
+
+/* Foco visible y consistente (teclado) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--primario-texto);
+  outline-offset: 2px;
+}
+
+/* ---------- Tarjetas: borde fino luminoso y profundidad ---------- */
+.tarjeta {
+  border-color: var(--borde-luz);
+  border-radius: var(--radio-l);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%) border-box,
+    var(--tarjeta);
+  box-shadow: var(--sombra);
+}
+
+/* Variantes con borde de color: se conserva su color (OT pendientes en
+   amarillo y la respuesta del coordinador con el acento) */
+.tarjeta.tarjeta-aviso {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+.tarjeta.tarjeta-accion {
+  border-color: color-mix(in srgb, var(--primario) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primario) 25%, transparent) inset, var(--sombra);
+}
+
+/* ---------- Botones ---------- */
+.boton-principal {
+  background: linear-gradient(180deg, var(--primario), var(--primario-2));
+  border-radius: var(--radio-m);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 10px 24px -12px var(--acento-brillo);
+  letter-spacing: 0.01em;
+  transition: transform var(--rapido) var(--curva), box-shadow var(--rapido) var(--curva), filter var(--rapido);
+}
+.boton-principal:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 14px 30px -12px var(--acento-brillo);
+}
+.boton-principal-peligro {
+  background: linear-gradient(180deg, #dc2626, #b91c1c);
+  box-shadow: 0 10px 24px -12px rgb(220 38 38 / 0.6);
+}
+.boton-secundario {
+  border-color: var(--borde-luz);
+  border-radius: var(--radio-m);
+  background: var(--tarjeta-2);
+  transition: border-color var(--rapido), color var(--rapido), background var(--rapido), transform var(--rapido) var(--curva);
+}
+.boton-secundario:hover {
+  border-color: var(--primario);
+  background: var(--acento-suave);
+}
+/* Los de peligro (Eliminar, Cerrar sesión) siguen en rojo */
+.boton-secundario.boton-peligro:hover,
+.boton-secundario.boton-salir:hover {
+  border-color: var(--rojo);
+  color: var(--rojo);
+  background: color-mix(in srgb, var(--rojo) 10%, transparent);
+}
+:where(.boton-principal, .boton-secundario, .boton-tema, .estado-tab, .hoja-opcion, .nav-inferior a, .nav-inferior button):active {
+  transform: scale(0.98);
+}
+.boton-tema {
+  border-color: var(--borde-luz);
+  background: var(--tarjeta-2);
+  transition: border-color var(--rapido), background var(--rapido), transform var(--rapido) var(--curva);
+}
+.boton-tema:hover {
+  border-color: var(--primario);
+}
+
+/* ---------- Campos ---------- */
+.campo input,
+.campo select,
+.campo textarea,
+.campo-monto,
+.campo-prefijo {
+  border-color: var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--fondo-1);
+  transition: border-color var(--rapido), box-shadow var(--rapido);
+}
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--primario);
+  box-shadow: 0 0 0 4px var(--acento-suave);
+}
+.campo-monto:focus-within,
+.campo-prefijo:focus-within {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 4px var(--acento-suave);
+}
+/* Dentro del recuadro con "$" el input no lleva su propio anillo */
+.campo-monto input:focus,
+.campo-prefijo input:focus {
+  box-shadow: none;
+}
+
+/* Botones segmentados (Faltante / Sobrante / Otros, filtros) */
+.segmentado {
+  border-color: var(--borde);
+  border-radius: var(--radio-m);
+}
+.segmentado .opcion span {
+  border-radius: var(--radio-s);
+  transition: background var(--rapido), color var(--rapido);
+}
+.segmentado input:checked + span {
+  background: linear-gradient(180deg, var(--primario), var(--primario-2));
+  box-shadow: 0 6px 16px -8px var(--acento-brillo);
+}
+.resultado .opcion span {
+  border-radius: var(--radio-m);
+  transition: border-color var(--rapido), color var(--rapido), background var(--rapido);
+}
+.resultado input:checked + .opcion-cuadrada {
+  background: color-mix(in srgb, var(--verde) 10%, transparent);
+}
+.resultado input:checked + .opcion-no-cuadrada {
+  background: color-mix(in srgb, var(--rojo) 10%, transparent);
+}
+
+/* ---------- Pestañas de estado (OT, bandeja) ---------- */
+.estado-tab {
+  border-color: var(--borde-luz);
+  border-radius: var(--radio-l);
+  transition: border-color var(--rapido), background var(--rapido), transform var(--rapido) var(--curva);
+}
+.estado-tab.activo {
+  border-width: 1px;
+  border-color: var(--primario);
+  background: linear-gradient(180deg, var(--acento-suave), transparent), var(--tarjeta);
+  box-shadow: 0 0 0 1px var(--primario) inset, var(--sombra);
+}
+
+/* ---------- Ventanas y hojas: vidrio, entrada suave ---------- */
+.dialogo,
+.ventana,
+.hoja-acciones {
+  border-color: var(--borde-luz);
+  box-shadow: var(--sombra-alta);
+}
+.dialogo {
+  border-radius: var(--radio-l);
+}
+dialog::backdrop {
+  background: rgb(3 6 14 / 0.62);
+  backdrop-filter: blur(6px);
+}
+:root[data-tema="claro"] dialog::backdrop {
+  background: rgb(15 23 42 / 0.38);
+}
+dialog[open] {
+  animation: aparecer-ventana var(--medio) var(--curva);
+}
+@keyframes aparecer-ventana {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+  }
+}
+
+/* ---------- Cambio de vista: entra subiendo un poco ---------- */
+main > .vista:not([hidden]) {
+  animation: aparecer-vista var(--medio) var(--curva);
+}
+@keyframes aparecer-vista {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* ---------- Navegación ---------- */
+/* Celular: barra flotante tipo vidrio con una "píldora" en la sección activa */
+.nav-inferior {
+  background: color-mix(in srgb, var(--tarjeta) 82%, transparent);
+  border-top-color: var(--borde-luz);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.nav-inferior a,
+.nav-inferior button {
+  transition: color var(--rapido), transform var(--rapido) var(--curva);
+}
+.nav-inferior .activo::before {
+  content: "";
+  position: absolute;
+  top: 0.1rem;
+  left: 50%;
+  z-index: -1;
+  width: 3.4rem;
+  height: 1.95rem;
+  border-radius: 999px;
+  background: var(--acento-suave);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primario) 35%, transparent) inset;
+  translate: -50% 0;
+  animation: aparecer-pildora var(--medio) var(--curva);
+}
+@keyframes aparecer-pildora {
+  from {
+    opacity: 0;
+    scale: 0.6 1;
+  }
+}
+.nav-contador {
+  box-shadow: 0 0 0 2px var(--tarjeta);
+}
+/* Computadora: menú lateral con la marca y la fila activa marcada */
+@media (min-width: 56.25rem) {
+  .nav-inferior,
+  .nav-coordinador {
+    background: color-mix(in srgb, var(--tarjeta) 70%, transparent);
+    border-right-color: var(--borde-luz);
+  }
+  .nav-inferior::before {
+    content: "◆  Control de Cuadres";
+    background: linear-gradient(90deg, var(--texto), var(--primario-texto));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 0.01em;
+    font-size: 0.98rem;
+    white-space: nowrap; /* la marca en una sola línea */
+  }
+  .nav-inferior a,
+  .nav-inferior button {
+    border-radius: var(--radio-m);
+  }
+  .nav-inferior .activo {
+    background: none;
+    color: var(--texto);
+  }
+  .nav-inferior .activo::before {
+    inset: 0;
+    top: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    border-radius: var(--radio-m);
+    translate: none;
+  }
+  .nav-inferior .activo .icono {
+    color: var(--primario-texto);
+  }
+}
+
+/* ---------- Encabezado: marca con acento y avatar con anillo ---------- */
+.encabezado p {
+  color: var(--primario-texto);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.encabezado h1 {
+  letter-spacing: -0.02em;
+}
+.avatar {
+  box-shadow: 0 0 0 2px var(--fondo-1), 0 0 0 3px color-mix(in srgb, var(--primario) 55%, transparent);
+}
+.mi-coordinador {
+  border-color: var(--borde-luz);
+  background: linear-gradient(90deg, var(--acento-suave), transparent 70%), var(--tarjeta);
+  box-shadow: var(--sombra);
+}
+.mi-coordinador-avatar {
+  box-shadow: 0 0 0 2px var(--tarjeta), 0 0 0 3px color-mix(in srgb, var(--primario) 55%, transparent);
+}
+.mi-coordinador-textos small {
+  color: var(--primario-texto);
+  font-weight: 600;
+}
+
+/* ---------- Etiquetas (píldoras) ---------- */
+.etiqueta {
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Inicio de sesión ---------- */
+.login-logo {
+  background: linear-gradient(140deg, #3b82f6, #1d4ed8 60%, #1e3a8a);
+  box-shadow: 0 0 0 1px rgb(147 197 253 / 0.25) inset, 0 16px 40px -12px var(--acento-brillo);
+}
+.login-tarjeta {
+  border-color: var(--borde-luz);
+  border-radius: var(--radio-l);
+}
+
+/* ---------- Listas: filas que responden al toque ---------- */
+.item-ot,
+.registro,
+.hoja-opcion {
+  transition: background var(--rapido), border-color var(--rapido), transform var(--rapido) var(--curva);
+}
+@media (hover: hover) {
+  a.item-ot:hover {
+    border-color: color-mix(in srgb, var(--primario) 45%, var(--borde));
+  }
+}
+
+/* ---------- Menos movimiento si el sistema lo pide ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
